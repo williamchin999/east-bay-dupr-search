@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: rally-rating-lookup
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 server.py
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      # For live data, add ONE of these sets in the Render dashboard instead
+      # of committing secrets here:
+      #   DUPR_CLIENT_KEY + DUPR_CLIENT_SECRET   (official partner API)
+      #   DUPR_EMAIL + DUPR_PASSWORD             (unofficial consumer API)
+      #   DUPR_TOKEN                             (consumer API, token only)
+      # With none of them set, the site runs in demo mode.

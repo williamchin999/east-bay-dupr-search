@@ -1,0 +1,6 @@
+__pycache__/
+tests/
+*.md
+*.zip
+dupr_partner_openapi.json
+.git/
