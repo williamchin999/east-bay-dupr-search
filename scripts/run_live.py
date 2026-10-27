@@ -6,8 +6,8 @@ Run this on your own machine. It asks for your credentials in this console
 window, keeps them only in this process's environment while the server runs,
 and never writes them to disk, a log, or the browser.
 
-    python3 run_live.py            # then pick 1 or 2
-    run_live.bat                   # Windows: double click
+    python3 scripts/run_live.py    # then pick 1 or 2
+    scripts\run_live.bat           # Windows: double click
 
 Pick 1 if you have an ordinary DUPR account (the email and password you use
 in the DUPR app or at dashboard.dupr.com). Note: if your account only signs
@@ -66,7 +66,7 @@ def main():
     print(f"Starting the live server at http://localhost:{port}")
     print("Leave this window open while you use the site. Ctrl+C stops it.")
     try:
-        return subprocess.call([sys.executable, str(HERE / "server.py")], env=env)
+        return subprocess.call([sys.executable, str(HERE.parent / "src" / "server.py")], env=env)
     except KeyboardInterrupt:
         return 0
 

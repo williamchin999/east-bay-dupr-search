@@ -1,4 +1,6 @@
 # Rename the app to a name that is free on Fly.io before the first deploy.
+# This file lives in deploy/; deploy with: fly deploy -c deploy/fly.toml
+# The dockerfile path below is relative to this file (deploy/Dockerfile).
 app = "rally-rating-lookup"
 primary_region = "sjc"
 

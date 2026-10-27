@@ -1,10 +1,14 @@
 services:
   - type: web
     name: rally-rating-lookup
+    # This file lives in deploy/. When creating the service from a
+    # blueprint, point Render at deploy/render.yaml as the blueprint path;
+    # if you configure the service by hand instead, copy the build and
+    # start commands below, they are relative to the repo root.
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: python3 server.py
+    buildCommand: pip install -r deploy/requirements.txt
+    startCommand: python3 src/server.py
     healthCheckPath: /health
     envVars:
       - key: HOST

@@ -2,7 +2,7 @@
 
 Researched and verified on 2026-10-27. The official OpenAPI document is
 fetchable as plain JSON (it is not blocked; the Swagger UI pages are the
-JavaScript rendered part). The full production document ships in this folder
+JavaScript rendered part). The full production document ships in this docs folder
 as `dupr_partner_openapi.json`.
 
 Sources:

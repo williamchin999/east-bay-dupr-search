@@ -8,7 +8,7 @@ need credentials, which must never be shipped to the browser.
 Three modes, picked automatically from the environment:
 
 1. Partner mode (official API, recommended if you have partner access)
-       DUPR_CLIENT_KEY=... DUPR_CLIENT_SECRET=... python3 server.py
+       DUPR_CLIENT_KEY=... DUPR_CLIENT_SECRET=... python3 src/server.py
    Base URL defaults to https://prod.mydupr.com/api
    Set DUPR_ENV=uat (or DUPR_PARTNER_BASE=https://uat.mydupr.com/api) for UAT.
    Auth: POST /auth/v1.0/token with header
@@ -16,13 +16,13 @@ Three modes, picked automatically from the environment:
    The returned Bearer token is valid about 1 hour and is cached in memory.
 
 2. Consumer mode (unofficial api.dupr.gg API, uses a personal DUPR login)
-       DUPR_EMAIL=you@x.com DUPR_PASSWORD=... python3 server.py
-       DUPR_TOKEN=<bearer token> python3 server.py
+       DUPR_EMAIL=you@x.com DUPR_PASSWORD=... python3 src/server.py
+       DUPR_TOKEN=<bearer token> python3 src/server.py
    Base URL defaults to https://api.dupr.gg (override with DUPR_BASE_URL).
 
 3. Demo mode (no credentials set): fictional players 1001, 1002, 1003.
 
-Hosting: set HOST=0.0.0.0 and let the platform assign PORT. See DEPLOY.md.
+Hosting: set HOST=0.0.0.0 and let the platform assign PORT. See deploy/DEPLOY.md.
 
 Endpoints this server exposes to the browser:
     GET /api/mode
@@ -34,10 +34,10 @@ Endpoints this server exposes to the browser:
     GET /api/player/<duprId>/history?limit=100
     GET /api/player/<duprId>/rating_history?limit=100
 
-The full official OpenAPI document this was built against ships next to this
-file as dupr_partner_openapi.json (fetched live from
+The full official OpenAPI document this was built against ships in the
+docs folder as docs/dupr_partner_openapi.json (fetched live from
 https://prod.mydupr.com/api/v3/api-docs/DUPR%20Partner%20APIs).
-See API_ENDPOINTS.md for the endpoint map and the exact response fields used.
+See docs/API_ENDPOINTS.md for the endpoint map and the exact response fields used.
 """
 import base64
 import json
@@ -430,7 +430,7 @@ def demo_search(q, limit=25, offset=0):
 # offline, Google style suggestion search. It never updates itself and it
 # is not DUPR API data; ratings are labelled with their source in the UI.
 # --------------------------------------------------------------------------
-LOCAL_FILE = Path(__file__).parent / "data" / "pickleheads_players.json"
+LOCAL_FILE = Path(__file__).parent.parent / "data" / "pickleheads_players.json"
 
 
 def build_local_index(entries):

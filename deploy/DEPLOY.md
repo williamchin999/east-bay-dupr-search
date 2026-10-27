@@ -10,13 +10,14 @@ process and gives it a public URL with HTTPS. That is all it needs: the app
 uses only the Python standard library, stores nothing, and keeps no state
 between requests.
 
-Every host below wants the same two settings, and the deploy files in this
-folder already set them:
+Every host below wants the same two settings, and the files in the
+`deploy/` folder already set them. All commands below run from the repo
+root unless they say otherwise.
 
 * `HOST=0.0.0.0` — without this the process only listens on localhost and the
   deploy fails with "no open ports detected". (Local runs keep the safer
   `127.0.0.1` default.)
-* `PORT` — assigned by the platform; `server.py` already reads it.
+* `PORT` — assigned by the platform; `src/server.py` already reads it.
 
 Credentials, when you want live data, go in the platform's environment
 variables or secrets, never in the code, the repo, or the Docker image:
@@ -32,10 +33,11 @@ variables or secrets, never in the code, the repo, or the Docker image:
    The repo can even be public, since it contains no credentials, but private
    is the safer default.
 2. On render.com: New, then Web Service, then connect that repository.
-   Render reads `render.yaml` in the repo, which already sets the runtime,
-   the build command (`pip install -r requirements.txt`, a no-op here), the
-   start command (`python3 server.py`), the health check path (`/health`),
-   and `HOST=0.0.0.0`. If you configure by hand instead, use those values.
+   Point Render at `deploy/render.yaml` as the blueprint path (or configure
+   the service by hand with the same values). The file sets the runtime,
+   the build command (`pip install -r deploy/requirements.txt`, a no-op
+   here), the start command (`python3 src/server.py`), the health check
+   path (`/health`), and `HOST=0.0.0.0`.
 3. For live data, add the credential variables under Environment. Skip this
    for a demo site.
 4. Create the service. You get a URL like
@@ -56,9 +58,11 @@ CNAME record Render shows you at your DNS provider. HTTPS is automatic.
 
 1. Push the folder to GitHub as above.
 2. On railway.com: New Project, Deploy from GitHub repo, pick the repo.
-   Railway detects the Python app; the `Procfile` in this folder gives it the
-   start command (`HOST=0.0.0.0 python3 server.py`) and Railway supplies
-   `PORT` itself.
+   Railway detects the Python app. The start command lives in
+   `deploy/Procfile` (`HOST=0.0.0.0 python3 src/server.py`); if the platform
+   insists on a Procfile at the repo root, copy `deploy/Procfile` there, or
+   paste that start command into the service settings instead. Railway
+   supplies `PORT` itself.
 3. Add credential variables under the service's Variables tab if you want
    live data.
 4. In Settings, Networking, choose Generate Domain to get a public
@@ -72,12 +76,12 @@ of usage included. Expect roughly $5 to $10 a month for this app.
 
 ## Option C: Fly.io or any Docker host
 
-The `Dockerfile` in this folder packages the app (Python 3.12, no
-dependencies). It works on Fly.io, Google Cloud Run, a VPS, or your own
-machine:
+`deploy/Dockerfile` packages the app (Python 3.12, no dependencies).
+It works on Fly.io, Google Cloud Run, a VPS, or your own machine. Build
+from the repo root so the build context includes `src/` and `data/`:
 
 ```bash
-docker build -t rally-rating-lookup .
+docker build -f deploy/Dockerfile -t rally-rating-lookup .
 docker run -p 8000:8000 rally-rating-lookup            # demo mode
 docker run -p 8000:8000 -e DUPR_TOKEN=... rally-rating-lookup   # live
 ```
@@ -85,12 +89,14 @@ docker run -p 8000:8000 -e DUPR_TOKEN=... rally-rating-lookup   # live
 Fly.io specifically:
 
 1. Install `flyctl`, run `fly auth login`.
-2. Edit `fly.toml`: change `app` to a name that is free on Fly (it becomes
-   your `https://<name>.fly.dev` URL). The region is set to `sjc` (San Jose).
-3. `fly launch --no-deploy` (accept the existing `fly.toml`), then set
-   secrets if you want live data, for example
+2. Edit `deploy/fly.toml`: change `app` to a name that is free on Fly
+   (it becomes your `https://<name>.fly.dev` URL). The region is set to
+   `sjc` (San Jose).
+3. `fly launch --no-deploy -c deploy/fly.toml` (accept the existing
+   config), then set secrets if you want live data, for example
    `fly secrets set DUPR_CLIENT_KEY=... DUPR_CLIENT_SECRET=...`.
-4. `fly deploy`. Verify with `https://<name>.fly.dev/api/mode`.
+4. `fly deploy -c deploy/fly.toml`. Verify with
+   `https://<name>.fly.dev/api/mode`.
 
 Fly no longer has a permanent free tier (checked October 2026), so expect a
 small monthly bill; the config here scales to zero machines when idle, which
@@ -116,7 +122,7 @@ Environment=HOST=127.0.0.1
 Environment=PORT=8000
 # Environment=DUPR_CLIENT_KEY=...
 # Environment=DUPR_CLIENT_SECRET=...
-ExecStart=/usr/bin/python3 server.py
+ExecStart=/usr/bin/python3 src/server.py
 Restart=on-failure
 User=nobody
 

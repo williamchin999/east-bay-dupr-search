@@ -32,14 +32,26 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
+## Update, 2026-10-27 (later still): repo reorganized into folders
+- Layout is now `src/` (server.py, static/), `data/`, `scripts/`
+  (run_live launcher), `deploy/` (DEPLOY.md, render.yaml, Procfile,
+  Dockerfile, Dockerfile.dockerignore, fly.toml, requirements.txt),
+  `docs/` (this handoff, API_ENDPOINTS.md, the partner OpenAPI spec) and
+  `tests/`. README.md was rewritten with full terminal run instructions
+  (demo, launcher, partner and consumer env var starts, health checks)
+  and a deploy section per platform with exact commands; every path
+  reference in code, tests, launchers and deploy configs was updated.
+  18 tests pass; the server and the launcher were both boot checked from
+  their new locations.
+
 ## Status
 - DONE: demo mode end to end (search, player, history, rating history, 404s),
   10 unit tests passing, JavaScript syntax checked, page served and verified.
 - DONE: API research. The official partner OpenAPI document is fetchable as
   plain JSON from production and UAT (the Swagger UI pages are the rendered
   part, the spec itself is not blocked). Full production spec saved in the
-  repo as `dupr_partner_openapi.json`. Endpoint map with exact fields is in
-  `API_ENDPOINTS.md`.
+  repo as `docs/dupr_partner_openapi.json`. Endpoint map with exact fields
+  is in `docs/API_ENDPOINTS.md`.
 - DONE: live mode plumbing verified against the real servers with fake
   credentials: partner token call returned the real "Invalid credentials"
   error, consumer calls returned "Invalid token" and, through the live
@@ -47,9 +59,9 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   endpoint. The code paths work up to the credential check.
 - NOT DONE: a successful live lookup. No real credential has been provided
   yet (nothing is saved in the Secure Vault, and William has not said he has
-  partner credentials). To finish this, run `run_live.py` on a machine with
+  partner credentials). To finish this, run `scripts/run_live.py` on a machine with
   a real DUPR account login or partner keys, search a real player, and
-  compare the raw response viewer against `API_ENDPOINTS.md`.
+  compare the raw response viewer against `docs/API_ENDPOINTS.md`.
 
 ## Decisions made (including two changes William asked for on 2026-10-27)
 - Name stays "Rally Rating Lookup" with the "not affiliated with DUPR"
@@ -113,28 +125,30 @@ github.com/pkshiu/duprly and github.com/offsetkeyz/dupr-api-client):
   `api.dupr.gg` and `backend.mydupr.com` answer 401 "Please provide a valid
   API key" at the gateway. Real data always needs a credential.
 
-Provisional resolution order in `normalise_player()` (server.py): explicit
+Provisional resolution order in `normalise_player()` (src/server.py): explicit
 consumer flag, then presence of a provisional rating for that format, then
 `isReliable` being false, then, labelled as inferred in the UI only, the old
 reliability under 60 heuristic. Ratings display with three decimals.
 
 ## Files (all in the repo)
-- `server.py`: three modes picked from env vars: partner
+- `src/server.py`: three modes picked from env vars: partner
   (`DUPR_CLIENT_KEY` + `DUPR_CLIENT_SECRET`), consumer (`DUPR_EMAIL` +
   `DUPR_PASSWORD` or `DUPR_TOKEN`), demo (neither). Exposes `/api/mode`,
   `/api/search`, `/api/player/<id>`, `/api/player/<id>/history`,
   `/api/player/<id>/rating_history`, `/health`. Reads `HOST` (default
   127.0.0.1) and `PORT`.
-- `static/index.html`: search, results list, DUPR style profile, match
+- `src/static/index.html`: search, results list, DUPR style profile, match
   history, raw response viewer.
-- `run_live.py` / `run_live.bat`: asks for credentials in the console on the
+- `scripts/run_live.py` / `scripts/run_live.bat`: asks for credentials in the console on the
   user's own machine, keeps them in process memory only, stores nothing.
-- `DEPLOY.md`, `render.yaml`, `Procfile`, `Dockerfile`, `fly.toml`,
-  `requirements.txt` (empty, stdlib only): Render is the recommended route
+- The `deploy/` folder: `DEPLOY.md` plus `render.yaml`, `Procfile`,
+  `Dockerfile`, `fly.toml`, `requirements.txt` (empty, stdlib only) and
+  `Dockerfile.dockerignore`. Render is the recommended route
   (free tier spins down after 15 idle minutes). Credentials belong in the
   platform's environment variables. A public live mode site lets strangers
   spend your DUPR quota; share live URLs carefully.
-- `API_ENDPOINTS.md`, `dupr_partner_openapi.json`, `tests/test_server.py`.
+- `docs/API_ENDPOINTS.md`, `docs/dupr_partner_openapi.json`,
+  `tests/test_server.py`, `tests/test_local_search.py`.
 
 ## Remaining open items
 1. Live verification with a real credential (see Status). If the DUPR
@@ -145,6 +159,6 @@ reliability under 60 heuristic. Ratings display with three decimals.
    the partner webhook endpoints.
 
 ## Notes
-- Never commit or hard code credentials; env vars or `run_live.py` only.
+- Never commit or hard code credentials; env vars or `scripts/run_live.py` only.
 - The GitHub MCP connector cannot create repos (403); use the gh CLI, which
   is logged in as williamchin999 with repo scope.
