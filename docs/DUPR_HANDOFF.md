@@ -32,6 +32,21 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
+## Update, 2026-10-27 (latest): home page random 50, demo data removed
+- At William's direction the fictional demo dataset is gone from the
+  server entirely (DEMO, DEMO_HISTORY, DEMO_RATING_HISTORY and
+  demo_search deleted). With no credentials the server now runs in
+  "local" mode: search, suggestions, profiles and the new random list
+  all come from the Pickleheads snapshot, and the DUPR id endpoints
+  answer a plain 404 explaining that. Live partner and consumer modes
+  are unchanged.
+- New endpoint GET /api/random?count=50 returns a random sample of
+  distinct snapshot players. The home page shows 50 random players on
+  load with a Shuffle button; clicking one opens the snapshot profile,
+  and the section hides while search results or a profile are on
+  screen. 21 tests pass, including random sampling and a check that
+  suggestions come only from the snapshot.
+
 ## Update, 2026-10-27 (later still): repo reorganized into folders
 - Layout is now `src/` (server.py, static/), `data/`, `scripts/`
   (run_live launcher), `deploy/` (DEPLOY.md, render.yaml, Procfile,
@@ -133,7 +148,8 @@ reliability under 60 heuristic. Ratings display with three decimals.
 ## Files (all in the repo)
 - `src/server.py`: three modes picked from env vars: partner
   (`DUPR_CLIENT_KEY` + `DUPR_CLIENT_SECRET`), consumer (`DUPR_EMAIL` +
-  `DUPR_PASSWORD` or `DUPR_TOKEN`), demo (neither). Exposes `/api/mode`,
+  `DUPR_PASSWORD` or `DUPR_TOKEN`), local (neither; the Pickleheads
+  snapshot is the data source and there is no fictional demo data). Exposes `/api/mode`,
   `/api/search`, `/api/player/<id>`, `/api/player/<id>/history`,
   `/api/player/<id>/rating_history`, `/health`. Reads `HOST` (default
   127.0.0.1) and `PORT`.

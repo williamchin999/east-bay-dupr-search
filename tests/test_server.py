@@ -101,11 +101,12 @@ class MatchShapes(unittest.TestCase):
         self.assertEqual(out["teams"], [])
 
 
-class Demo(unittest.TestCase):
-    def test_search(self):
-        self.assertEqual(server.demo_search("avery")["total"], 1)
-        self.assertEqual(server.demo_search("100")["total"], 3)
-        self.assertEqual(server.demo_search("nobody")["total"], 0)
+class Utilities(unittest.TestCase):
+    def test_mode_without_credentials_is_local(self):
+        # No credentials in the test environment: the Pickleheads snapshot
+        # is the data source, never fictional demo players.
+        self.assertEqual(server.MODE, "local")
+        self.assertFalse(server.LIVE)
 
     def test_rating_history_sort(self):
         rows = [{"date": "2026-10-11", "doubles": 4.5}, {"date": "2026-09-27", "doubles": 4.4}]

@@ -20,7 +20,10 @@ Three modes, picked automatically from the environment:
        DUPR_TOKEN=<bearer token> python3 src/server.py
    Base URL defaults to https://api.dupr.gg (override with DUPR_BASE_URL).
 
-3. Demo mode (no credentials set): fictional players 1001, 1002, 1003.
+3. Local mode (no credentials set): the bundled Pickleheads group
+   snapshot is the data source. Search, suggestions, the random player
+   list and player profiles all come from that static data; there is no
+   fictional sample data in this mode.
 
 Hosting: set HOST=0.0.0.0 and let the platform assign PORT. See deploy/DEPLOY.md.
 
@@ -28,7 +31,8 @@ Endpoints this server exposes to the browser:
     GET /api/mode
     GET /api/search?q=<name or id>&limit=25&offset=0
     GET /api/suggest?q=<partial name>&limit=8   instant suggestions from the
-        bundled Pickleheads group snapshot (plus demo players in demo mode)
+        bundled Pickleheads group snapshot
+    GET /api/random?count=50                    random players from that snapshot
     GET /api/local/player?name=<exact name>     one player from that snapshot
     GET /api/player/<duprId>
     GET /api/player/<duprId>/history?limit=100
@@ -76,7 +80,7 @@ _token = os.environ.get("DUPR_TOKEN")
 _token_expiry = 0.0
 CONSUMER = bool(_token or (os.environ.get("DUPR_EMAIL") and os.environ.get("DUPR_PASSWORD")))
 LIVE = PARTNER or CONSUMER
-MODE = "partner" if PARTNER else ("consumer" if CONSUMER else "demo")
+MODE = "partner" if PARTNER else ("consumer" if CONSUMER else "local")
 
 
 class DuprError(Exception):
@@ -310,118 +314,6 @@ def live_rating_history(pid, limit=100):
 
 
 # --------------------------------------------------------------------------
-# Demo data (clearly fictional, in the consumer API shape so the same
-# normalisation code runs in every mode)
-# --------------------------------------------------------------------------
-DEMO = {
-    "1001": {
-        "id": "1001", "fullName": "Avery Sample", "age": 34, "gender": "FEMALE",
-        "shortAddress": "Austin, TX",
-        "ratings": {
-            "doubles": "4.512", "singles": "NR",
-            "doublesVerified": "4.498",
-            "doublesReliabilityScore": 87, "singlesReliabilityScore": 0,
-            "doublesProvisional": False, "singlesProvisional": True,
-        },
-        "performance": {
-            "doubles": {"win": 18, "loss": 9, "total": 27},
-            "singles": {"win": 0, "loss": 0, "total": 0},
-        },
-        "metrics": {"statistics": {
-            "doubles": {"careerHigh": "4.620"},
-            "singles": {"careerHigh": None},
-        }},
-    },
-    "1002": {
-        "id": "1002", "fullName": "Jordan Demo", "age": 28, "gender": "MALE",
-        "shortAddress": "Denver, CO",
-        "ratings": {
-            "doubles": "3.250", "singles": "3.100",
-            "doublesReliabilityScore": 22, "singlesReliabilityScore": 9,
-            "doublesProvisional": True, "singlesProvisional": True,
-        },
-        "performance": {
-            "doubles": {"win": 4, "loss": 7, "total": 11},
-            "singles": {"win": 2, "loss": 3, "total": 5},
-        },
-        "metrics": {"statistics": {
-            "doubles": {"careerHigh": "3.410"},
-            "singles": {"careerHigh": "3.220"},
-        }},
-    },
-    "1003": {
-        "id": "1003", "fullName": "Riley Newcomer", "age": 41, "gender": "FEMALE",
-        "shortAddress": "Fremont, CA",
-        "ratings": {
-            "doubles": "NR", "singles": "NR",
-            "doublesReliabilityScore": 0, "singlesReliabilityScore": 0,
-            "doublesProvisional": True, "singlesProvisional": True,
-            "provisionalRatings": {"doublesRating": 3.5, "singlesRating": 3.0},
-        },
-        "performance": {
-            "doubles": {"win": 0, "loss": 0, "total": 0},
-            "singles": {"win": 0, "loss": 0, "total": 0},
-        },
-    },
-}
-
-
-def _demo_team(names, games, winner):
-    players = [{"fullName": n} for n in names]
-    team = {"player1": players[0], "winner": winner}
-    if len(players) > 1:
-        team["player2"] = players[1]
-    for i, g in enumerate(games, start=1):
-        team[f"game{i}"] = g
-    return team
-
-
-DEMO_HISTORY = {
-    "1001": [
-        {"matchId": 9001, "eventDate": "2026-10-18", "eventFormat": "DOUBLES",
-         "eventName": "Fall Classic", "confirmed": True, "matchSource": "tournament",
-         "teams": [_demo_team(["Avery Sample", "Casey Test"], [11, 9, 11], True),
-                   _demo_team(["Riley Mock", "Sam Fake"], [8, 11, 5], False)]},
-        {"matchId": 9002, "eventDate": "2026-10-11", "eventFormat": "DOUBLES",
-         "eventName": "Club Ladder", "confirmed": True, "matchSource": "league",
-         "teams": [_demo_team(["Avery Sample", "Casey Test"], [7, 11, 9], False),
-                   _demo_team(["Morgan Ex", "Taylor Pat"], [11, 8, 11], True)]},
-        {"matchId": 9003, "eventDate": "2026-09-27", "eventFormat": "DOUBLES",
-         "eventName": "Open Play", "confirmed": True, "matchSource": "dupr",
-         "teams": [_demo_team(["Avery Sample", "Drew Dummy"], [11, 11], True),
-                   _demo_team(["Riley Mock", "Quinn Zed"], [5, 7], False)]},
-    ],
-    "1002": [
-        {"matchId": 9101, "eventDate": "2026-10-05", "eventFormat": "SINGLES",
-         "eventName": "Singles Night", "confirmed": True, "matchSource": "dupr",
-         "teams": [_demo_team(["Jordan Demo"], [11, 6, 11], True),
-                   _demo_team(["Alex Sample"], [9, 11, 8], False)]},
-    ],
-    "1003": [],
-}
-DEMO_RATING_HISTORY = {
-    "1001": [
-        {"matchId": 9003, "date": "2026-09-27", "doubles": 4.471, "singles": None},
-        {"matchId": 9002, "date": "2026-10-11", "doubles": 4.503, "singles": None},
-        {"matchId": 9001, "date": "2026-10-18", "doubles": 4.512, "singles": None},
-    ],
-    "1002": [
-        {"matchId": 9100, "date": "2026-09-20", "doubles": 3.310, "singles": 3.040},
-        {"matchId": 9101, "date": "2026-10-05", "doubles": 3.250, "singles": 3.100},
-    ],
-    "1003": [],
-}
-
-
-def demo_search(q, limit=25, offset=0):
-    ql = (q or "").strip().lower()
-    hits = [p for pid, p in DEMO.items()
-            if not ql or ql in p["fullName"].lower() or ql == pid or ql in pid]
-    return {"hits": hits[offset:offset + int(limit)], "total": len(hits),
-            "offset": int(offset), "limit": int(limit)}
-
-
-# --------------------------------------------------------------------------
 # Local Pickleheads snapshot and instant suggestion search.
 #
 # data/pickleheads_players.json is a static scrape (2026-10-27) of the two
@@ -509,16 +401,17 @@ def local_payload(agg):
 
 
 def suggest(query, limit=8):
-    """Suggestion list for the search box: local snapshot first, then demo
-    players when running in demo mode so the sample data stays findable."""
-    out = [local_payload(a) for a in rank_local(query, limit=limit)]
-    if MODE == "demo":
-        ql = (query or "").strip().lower()
-        for pid, p in DEMO.items():
-            if ql and (ql in p["fullName"].lower() or ql in pid):
-                out.append({"name": p["fullName"], "rating": None, "display": None,
-                            "groups": [], "entries": [], "source": "demo", "id": pid})
-    return out[:int(limit)]
+    """Suggestion list for the search box, from the Pickleheads snapshot."""
+    return [local_payload(a) for a in rank_local(query, limit=limit)]
+
+
+def random_local(count=50, index=None):
+    """A random sample of distinct players from the Pickleheads snapshot."""
+    import random as _random
+    index = LOCAL_INDEX if index is None else index
+    players = list(index.values())
+    count = max(1, min(int(count), len(players))) if players else 0
+    return [local_payload(a) for a in _random.sample(players, count)]
 
 
 # --------------------------------------------------------------------------
@@ -795,13 +688,17 @@ class H(BaseHTTPRequestHandler):
                 offset = int((qs.get("offset") or [0])[0])
                 if not q:
                     return self._json(400, {"error": "Enter a name or a DUPR id."})
-                res = live_search(q, limit, offset) if LIVE else demo_search(q, limit, offset)
-                hits = [normalise_player(h) for h in res["hits"]]
-                for h in hits:
-                    h.pop("raw", None)
-                local = [local_payload(a) for a in rank_local(q, limit=25)]
-                return self._json(200, {"hits": hits, "total": res["total"],
-                                        "offset": res["offset"], "limit": res["limit"],
+                if LIVE:
+                    res = live_search(q, limit, offset)
+                    hits = [normalise_player(h) for h in res["hits"]]
+                    for h in hits:
+                        h.pop("raw", None)
+                    total, off, lim = res["total"], res["offset"], res["limit"]
+                else:
+                    hits, total, off, lim = [], 0, offset, limit
+                local = [local_payload(a) for a in rank_local(q, limit=limit)]
+                return self._json(200, {"hits": hits, "total": total,
+                                        "offset": off, "limit": lim,
                                         "local": local})
             if parts[:2] == ["api", "suggest"] and len(parts) == 2:
                 q = (qs.get("q") or [""])[0].strip()
@@ -809,6 +706,11 @@ class H(BaseHTTPRequestHandler):
                 if not q:
                     return self._json(200, {"hits": []})
                 return self._json(200, {"hits": suggest(q, limit)})
+            if parts[:2] == ["api", "random"] and len(parts) == 2:
+                count = int((qs.get("count") or [50])[0])
+                return self._json(200, {"hits": random_local(count),
+                                        "total": len(LOCAL_INDEX),
+                                        "scrapedOn": LOCAL_SCRAPED_ON})
             if parts[:3] == ["api", "local", "player"] and len(parts) == 3:
                 name = (qs.get("name") or [""])[0].strip()
                 agg = LOCAL_INDEX.get(name)
@@ -823,28 +725,22 @@ class H(BaseHTTPRequestHandler):
                 pid = urllib.parse.unquote(parts[2])
                 if LIVE:
                     return self._json(200, normalise_player(live_player(pid)))
-                if pid not in DEMO:
-                    return self._json(404, {"error": "Demo ids: 1001, 1002, 1003. Or search a demo name."})
-                return self._json(200, normalise_player(DEMO[pid]))
+                return self._json(404, {"error": "No DUPR credentials are set, so this server runs on the Pickleheads snapshot, which has no DUPR ids. Search a player name instead."})
             if len(parts) == 4 and parts[:2] == ["api", "player"] and parts[3] == "history":
                 pid = urllib.parse.unquote(parts[2])
                 limit = int((qs.get("limit") or [100])[0])
                 if LIVE:
                     rows = live_history(pid, limit)
-                elif pid in DEMO_HISTORY:
-                    rows = DEMO_HISTORY[pid]
                 else:
-                    return self._json(404, {"error": "Demo ids: 1001, 1002, 1003."})
+                    return self._json(404, {"error": "Match history needs live DUPR credentials; the Pickleheads snapshot has none."})
                 return self._json(200, {"hits": [normalise_match(m, pid) for m in rows]})
             if len(parts) == 4 and parts[:2] == ["api", "player"] and parts[3] == "rating_history":
                 pid = urllib.parse.unquote(parts[2])
                 limit = int((qs.get("limit") or [100])[0])
                 if LIVE:
                     rows = live_rating_history(pid, limit)
-                elif pid in DEMO_RATING_HISTORY:
-                    rows = DEMO_RATING_HISTORY[pid]
                 else:
-                    return self._json(404, {"error": "Demo ids: 1001, 1002, 1003."})
+                    return self._json(404, {"error": "Rating history needs live DUPR credentials; the Pickleheads snapshot has none."})
                 return self._json(200, {"entries": normalise_rating_history(rows)})
             return self._static(u.path)
         except (DuprError, urllib.error.HTTPError, Exception) as e:  # noqa: BLE001
@@ -873,6 +769,6 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     label = {"partner": f"PARTNER LIVE -> {PARTNER_BASE}",
              "consumer": f"CONSUMER LIVE -> {CONSUMER_BASE}",
-             "demo": "DEMO (sample data)"}[MODE]
+             "local": "LOCAL (Pickleheads snapshot)"}[MODE]
     print(f"Mode: {label}  http://localhost:{PORT}  (listening on {HOST}:{PORT})")
     ThreadingHTTPServer((HOST, PORT), H).serve_forever()

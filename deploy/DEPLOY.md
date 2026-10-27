@@ -24,7 +24,9 @@ variables or secrets, never in the code, the repo, or the Docker image:
 
 * Partner API: `DUPR_CLIENT_KEY` and `DUPR_CLIENT_SECRET`
 * Consumer API: `DUPR_EMAIL` and `DUPR_PASSWORD`, or `DUPR_TOKEN`
-* None set: the site runs in demo mode with the fictional players.
+* None set: the site runs in local mode on the bundled Pickleheads
+  group snapshot (real names and ratings from the two groups, scraped
+  2026-10-27).
 
 ## Option A: Render (easiest, has a free tier)
 
@@ -39,10 +41,10 @@ variables or secrets, never in the code, the repo, or the Docker image:
    here), the start command (`python3 src/server.py`), the health check
    path (`/health`), and `HOST=0.0.0.0`.
 3. For live data, add the credential variables under Environment. Skip this
-   for a demo site.
+   for a snapshot only site.
 4. Create the service. You get a URL like
    `https://rally-rating-lookup.onrender.com`, with HTTPS handled for you.
-5. Check it: open `<your URL>/api/mode`. It should say `"mode": "demo"`, or
+5. Check it: open `<your URL>/api/mode`. It should say `"mode": "local"`, or
    `"partner"` / `"consumer"` if you set credentials. Then search a player.
 
 Free tier notes (checked October 2026): a free web service spins down after
@@ -82,7 +84,7 @@ from the repo root so the build context includes `src/` and `data/`:
 
 ```bash
 docker build -f deploy/Dockerfile -t rally-rating-lookup .
-docker run -p 8000:8000 rally-rating-lookup            # demo mode
+docker run -p 8000:8000 rally-rating-lookup            # local snapshot mode
 docker run -p 8000:8000 -e DUPR_TOKEN=... rally-rating-lookup   # live
 ```
 
@@ -149,13 +151,14 @@ it; the app itself does not care what proxies for it.
 
 ## Read this before you share a live mode URL
 
-Demo mode is safe to share with anyone. Live mode is different: the
+Local snapshot mode is safe to share with anyone, beyond the fact that
+it publishes the names and ratings in the snapshot. Live mode is different: the
 credentials stay on the server and are never sent to visitors, but every
 visitor's lookups run against your DUPR account, so strangers can burn your
 partner API quota or your consumer account's rate limits, and DUPR may treat
 heavy third party traffic from your key as your traffic. Sensible defaults:
 
-* Share a demo mode site freely.
+* Share a local mode site freely.
 * Share a live mode site only with people you mean to give lookups to, or put
   the host's own access controls in front of it.
 * If you want a public live site later, ask for a version with a shared
@@ -165,8 +168,9 @@ heavy third party traffic from your key as your traffic. Sensible defaults:
 
 1. `<URL>/health` returns `{"status": "ok", ...}`.
 2. `<URL>/api/mode` shows the mode you intended.
-3. Search for a player on the home page (a demo name in demo mode) and open a
-   result, and confirm the match history renders.
+3. On the home page, click one of the 50 random players to open their
+   profile, then search for a player and open a result, and confirm the
+   match history renders (live modes only; the snapshot has no history).
 4. If it fails, read the platform's runtime logs first; the app prints its
    mode and listening address on startup, and DUPR error responses are passed
    through as plain messages on the player page.

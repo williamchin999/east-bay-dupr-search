@@ -52,6 +52,25 @@ class LocalIndexTests(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertIsNone(hits[0]["bestRating"])
 
+    def test_random_players_are_distinct_and_capped(self):
+        hits = server.random_local(3, index=INDEX)
+        self.assertEqual(len(hits), 3)
+        self.assertEqual(len({h["name"] for h in hits}), 3)
+        self.assertTrue(all(h["source"] == "pickleheads" for h in hits))
+        capped = server.random_local(50, index=INDEX)
+        self.assertEqual(len(capped), len(INDEX))
+
+    def test_random_fifty_from_the_bundled_snapshot(self):
+        hits = server.random_local(50)
+        self.assertEqual(len(hits), 50)
+        self.assertEqual(len({h["name"] for h in hits}), 50)
+
+    def test_suggest_uses_only_the_snapshot(self):
+        self.assertEqual(server.suggest("zxqwv"), [])
+        hits = server.suggest("william")
+        self.assertTrue(hits)
+        self.assertTrue(all(h["source"] == "pickleheads" for h in hits))
+
     def test_bundled_snapshot_is_loaded(self):
         # The real snapshot ships with the repo: 1,338 unique player names.
         self.assertEqual(len(server.LOCAL_INDEX), 1338)

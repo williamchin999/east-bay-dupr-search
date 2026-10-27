@@ -83,6 +83,14 @@
   .range{color:rgba(255,255,255,.75);font-size:13px;text-align:center;margin:10px 0 2px}
   .profile svg{width:100%;height:auto;display:block}
   .sech{font-size:19px;font-weight:800;margin:22px 0 2px}
+  .rhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  #shuffle{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 16px}
+  #shuffle:hover{border-color:var(--acc)}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin-top:12px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;color:var(--ink);cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  .pcard:hover{border-color:var(--acc)}
+  .pcard .nm{font-weight:700}
+  .pcard .sub{color:var(--mute);font-size:12px}
 </style>
 </head>
 <body>
@@ -93,7 +101,11 @@
     <button aria-label="Search">🔍</button>
     <div class="suggest" id="suggest" hidden></div>
   </form>
-  <p class="hint">Start typing for instant suggestions from your Pickleheads groups. Press Enter to search DUPR as well.</p>
+  <p class="hint">Start typing for instant suggestions from your Pickleheads groups, or press Enter to search.</p>
+  <section id="random">
+    <div class="rhead"><h2 class="sech">50 random players from your Pickleheads groups</h2><button id="shuffle" type="button">Shuffle</button></div>
+    <div class="pgrid" id="pgrid"><p class="note">Loading players…</p></div>
+  </section>
   <div id="out"></div>
   <p class="note">Independent tool. Not affiliated with or endorsed by DUPR. Ratings and reliability come from the DUPR API and belong to DUPR.</p>
 </div>
@@ -109,7 +121,7 @@ const fmtDelta = v => {
 };
 
 fetch("/api/mode").then(r => r.json()).then(m => {
-  const label = {partner:"Live data, official partner API", consumer:"Live data, consumer API", demo:"Demo data (fictional players)"}[m.mode] || m.mode;
+  const label = {partner:"Live data, official partner API", consumer:"Live data, consumer API", local:"Pickleheads snapshot (static data)"}[m.mode] || m.mode;
   $("#mode").textContent = m.localPlayers ? `${label} · ${Number(m.localPlayers).toLocaleString()} players from your Pickleheads groups` : label;
 }).catch(() => {});
 
@@ -428,6 +440,26 @@ async function go(q) {
     catch (_) { out.innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   }
 }
+/* ---------------- Random players on the home page ---------------- */
+async function loadRandom() {
+  const grid = $("#pgrid");
+  try {
+    const d = await getJson("/api/random?count=50");
+    grid.innerHTML = d.hits.map(h => `<button type="button" class="pcard" data-local="${esc(h.name)}">
+      <span class="nm">${esc(h.name)}</span>
+      ${h.display ? `<span class="rbadge">${esc(h.display)}</span>` : `<span class="sub">No rating shown</span>`}
+      <span class="sub">${(h.groups || []).map(esc).join(" · ")}</span>
+    </button>`).join("");
+    grid.querySelectorAll(".pcard").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
+  } catch (e) {
+    grid.innerHTML = `<p class="err">${esc(e.message || e)}</p>`;
+  }
+}
+$("#shuffle").addEventListener("click", loadRandom);
+loadRandom();
+new MutationObserver(() => { $("#random").hidden = $("#out").innerHTML.trim() !== ""; })
+  .observe($("#out"), {childList: true, subtree: true, characterData: true});
+
 $("#f").addEventListener("submit", e => { e.preventDefault(); hideSuggest(); const v = $("#q").value.trim(); if (v) go(v); });
 </script>
 </body>

@@ -18,4 +18,5 @@ services:
       #   DUPR_CLIENT_KEY + DUPR_CLIENT_SECRET   (official partner API)
       #   DUPR_EMAIL + DUPR_PASSWORD             (unofficial consumer API)
       #   DUPR_TOKEN                             (consumer API, token only)
-      # With none of them set, the site runs in demo mode.
+      # With none of them set, the site runs in local mode on the
+      # bundled Pickleheads snapshot.

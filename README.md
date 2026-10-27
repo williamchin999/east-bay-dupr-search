@@ -57,16 +57,19 @@ git clone https://github.com/williamchin999/rally_rating_lookup.git
 cd rally_rating_lookup
 ```
 
-### Demo mode (no credentials, fictional players)
+### Local mode (no credentials, Pickleheads snapshot)
 
 ```bash
 python src/server.py
 ```
 
-Then open http://localhost:8000 in a browser. Try the demo names Avery,
-Jordan, Riley, or the demo id 1001, or type any name from the Pickleheads
-snapshot (for example William) and pick a suggestion. Leave the terminal
-window open while you use the site; Ctrl+C stops the server.
+Then open http://localhost:8000 in a browser. The home page shows 50
+random players from your Pickleheads groups; click any of them to open
+their snapshot profile, hit Shuffle for a different 50, or type a name
+(for example William) and pick a suggestion. With no credentials set the
+Pickleheads snapshot is the data source for the whole app: there is no
+fictional sample data. Leave the terminal window open while you use the
+site; Ctrl+C stops the server.
 
 Quick checks from a second terminal while it runs:
 
@@ -76,7 +79,7 @@ curl http://localhost:8000/api/mode
 curl "http://localhost:8000/api/suggest?q=will"
 ```
 
-`/api/mode` should answer `"mode": "demo"` and report 1,338 local players.
+`/api/mode` should answer `"mode": "local"` and report 1,338 local players.
 
 ### Live mode with real DUPR data
 
@@ -132,8 +135,8 @@ not allowed to make directly. Every host needs the same two settings, and
 the files in `deploy/` already set them: `HOST=0.0.0.0`, and a `PORT`
 assigned by the platform (the server reads it). Credentials for live data
 go in the platform's environment variables, never in the code or the repo.
-With no credentials set, a deployed site runs in demo mode, which is safe
-to share; a live mode site spends your own DUPR quota on every visitor's
+With no credentials set, a deployed site runs in local mode on the
+Pickleheads snapshot, which is safe to share; a live mode site spends your own DUPR quota on every visitor's
 lookups, so share those URLs with care.
 
 * Render (easiest, has a free tier): push this repo to GitHub, then on
@@ -176,14 +179,19 @@ player on the home page.
 * Player page: ratings with provisional and reliability display, career
   high, win and loss record when the API provides `performance`, a rating
   over time chart with a Week and Month toggle, match history, and a raw
-  response viewer.
+  response viewer. In local mode a player page is the snapshot profile:
+  their rating in each of your groups.
+* Home page: 50 random players from the Pickleheads snapshot, reshuffled
+  on every load or with the Shuffle button, each opening its snapshot
+  profile.
 * Match history: consumer mode returns teams, games and winners; partner
   mode returns one entry per match with the rating change and the post
   match rating, because that is all the partner match search entry
   contains.
 * Rating over time chart: partner mode uses the official rating history
   endpoint; consumer mode tries the rating history call best effort and
-  hides the chart if it is unavailable; demo mode uses the sample series.
+  hides the chart if it is unavailable; local mode has no chart, because
+  the snapshot carries a single rating per player and no history.
 * Errors: 401, 403, 404, 417, 429 and 503 responses from DUPR are turned
   into plain messages. A 401 or 403 triggers one automatic re-login or
   token refresh before the error is shown.
@@ -199,7 +207,8 @@ each with the single rating Pickleheads displays on the member card.
 Ranking for suggestions is exact match, then name prefix, then per word
 prefix, then substring, then a loose subsequence match, with higher
 ratings first inside a tier. Endpoints: `GET /api/suggest?q=` for
-suggestions and `GET /api/local/player?name=` for one player's aggregated
+suggestions, `GET /api/random?count=50` for the random home page list,
+and `GET /api/local/player?name=` for one player's aggregated
 local profile. The snapshot never updates itself, and its ratings are
 always labelled as Pickleheads data, never as live DUPR API data. The full
 scrape also lives outside the app as SQLite, JSON and CSV in
@@ -216,7 +225,7 @@ aggregation and ranking. No network and no credentials needed.
 
 ## Still needs a real account to verify
 
-Demo mode is fully tested. Live mode is built against the real, fetched
+Local mode is fully tested. Live mode is built against the real, fetched
 partner OpenAPI document and the two published consumer clients; its
 plumbing was verified against the real servers with test credentials
 (DUPR answered with its real invalid credentials errors), but no
