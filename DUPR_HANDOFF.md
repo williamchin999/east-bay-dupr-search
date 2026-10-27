@@ -1,0 +1,130 @@
+# Handoff: Rally Rating Lookup (DUPR player lookup tool)
+
+Updated: 2026-10-27 (supersedes the 2026-10-27 morning version; every item
+that version listed as still to do is resolved below except a live run with
+real credentials)
+
+## Goal
+A web app where you enter a player and see: player name, ratings (doubles and
+singles), provisional rating status, reliability score, and match history.
+
+## Repository
+https://github.com/williamchin999/rally_rating_lookup (PRIVATE, branch main)
+Local copy: `~/workspace/your_files/rally_rating_lookup/`
+
+## Status
+- DONE: demo mode end to end (search, player, history, rating history, 404s),
+  10 unit tests passing, JavaScript syntax checked, page served and verified.
+- DONE: API research. The official partner OpenAPI document is fetchable as
+  plain JSON from production and UAT (the Swagger UI pages are the rendered
+  part, the spec itself is not blocked). Full production spec saved in the
+  repo as `dupr_partner_openapi.json`. Endpoint map with exact fields is in
+  `API_ENDPOINTS.md`.
+- DONE: live mode plumbing verified against the real servers with fake
+  credentials: partner token call returned the real "Invalid credentials"
+  error, consumer calls returned "Invalid token" and, through the live
+  launcher, "Email or password is incorrect" (403) from the real login
+  endpoint. The code paths work up to the credential check.
+- NOT DONE: a successful live lookup. No real credential has been provided
+  yet (nothing is saved in the Secure Vault, and William has not said he has
+  partner credentials). To finish this, run `run_live.py` on a machine with
+  a real DUPR account login or partner keys, search a real player, and
+  compare the raw response viewer against `API_ENDPOINTS.md`.
+
+## Decisions made (including two changes William asked for on 2026-10-27)
+- Name stays "Rally Rating Lookup" with the "not affiliated with DUPR"
+  disclaimer, and the DUPR logo is not used.
+- CHANGED: William asked for the profile to match the DUPR UI, superseding
+  the original "do not copy colors or layout" decision for the profile. The
+  profile now follows the DUPR dashboard profile and Performance views
+  (checked against DUPR's own published product screenshots): blue gradient
+  panel, round avatar, name with location/gender/age line, Share pill and
+  ID chip with a working Copy button, Doubles/Singles selector showing the
+  rating in three decimals with a provisional asterisk, Career High,
+  reliability bar, Wins/Losses/Win Rate rows, Week/Month segmented toggle
+  over a white line rating history chart.
+- CHANGED: delivery is the GitHub repo above, not a zip (William: "dont send
+  me the zip"). The old zip in `~/workspace/your_files/` was deleted.
+- Python stdlib proxy server plus a single static page, because the DUPR APIs
+  block browser calls (CORS) and need credentials that must not ship to the
+  browser. No dependencies.
+
+## API knowledge (final, verified)
+Official Partner API, base production `https://prod.mydupr.com/api`, UAT
+`https://uat.mydupr.com/api`:
+- Auth: `POST /auth/{version}/token`, header
+  `x-authorization: base64(ClientKey:ClientSecret)`, returns `{token, expiry}`
+  in the standard wrapper; Bearer JWT valid 1 hour.
+- Search: `POST /user/{version}/search` body `{query, offset, limit}` (limit
+  max 100) returns wrapper with `result.{total, offset, limit, hits}`.
+- Player: `GET /user/{version}/{id}/details`, fallback `GET /user/{version}/{id}`,
+  fallback `POST /user/{version}/batch` with `{duprIds}`.
+- Provisional: `POST /user/{version}/provisional_rating` body `{duprId}`
+  returns `{singlesRating, doublesRating, coach}`; merged when the detail
+  response lacks `provisionalRatings`.
+- Match history: `POST /match/history/search` body, all fields required,
+  `{duprId, startDate, endDate (epoch seconds), eventFormat, offset, limit}`;
+  entries have rating change and pre/post ratings and NO teams or scores.
+  Response may be `{results}` (schema) or `{hits, totalHits}` (docs example);
+  both are handled.
+- Rating history: `POST /history?duprId=&offset=&limit=`, no body.
+- There is NO PlayerRatingResponse schema and NO reliability endpoint. The
+  real rating object is `ExternalUserRatingResponse`: `singles`, `doubles`
+  (strings, "NR" when unrated), `isSinglesReliable`, `isDoublesReliable`,
+  `singlesReliabilityScore`, `doublesReliabilityScore`, `provisionalRatings`,
+  `singlesHalfLife`, `doublesHalfLife`. `performance` is per format
+  `{win, loss, total}`; career high lives at `metrics.statistics.<format>.careerHigh`.
+
+Unofficial consumer API, base `https://api.dupr.gg` (from
+github.com/pkshiu/duprly and github.com/offsetkeyz/dupr-api-client):
+- Login: `POST /auth/v1.0/login/` body `{email, password}` returns
+  `result.accessToken`.
+- Player: `GET /player/v1.0/{id}`; ratings nested under `result.ratings` with
+  fields `doubles`, `singles`, `doublesVerified`, `singlesVerified`,
+  `doublesProvisional`, `singlesProvisional` (no `is` prefix). Display rule:
+  a non provisional rating shows its verified value when one exists.
+- Search (the endpoint the first handoff was missing):
+  `POST /player/v1.0/search` body `{query, limit, offset,
+  includeUnclaimedPlayers, filter}`; limit capped at 25.
+- Match history: `GET /player/v1.0/{id}/history?limit=&offset=` returns
+  `result.{total, offset, limit, hits}`; hits have `teams` of
+  `{player1, player2, game1, game2, game3, winner}`.
+- Public routes are NOT actually public from the open internet: both
+  `api.dupr.gg` and `backend.mydupr.com` answer 401 "Please provide a valid
+  API key" at the gateway. Real data always needs a credential.
+
+Provisional resolution order in `normalise_player()` (server.py): explicit
+consumer flag, then presence of a provisional rating for that format, then
+`isReliable` being false, then, labelled as inferred in the UI only, the old
+reliability under 60 heuristic. Ratings display with three decimals.
+
+## Files (all in the repo)
+- `server.py`: three modes picked from env vars: partner
+  (`DUPR_CLIENT_KEY` + `DUPR_CLIENT_SECRET`), consumer (`DUPR_EMAIL` +
+  `DUPR_PASSWORD` or `DUPR_TOKEN`), demo (neither). Exposes `/api/mode`,
+  `/api/search`, `/api/player/<id>`, `/api/player/<id>/history`,
+  `/api/player/<id>/rating_history`, `/health`. Reads `HOST` (default
+  127.0.0.1) and `PORT`.
+- `static/index.html`: search, results list, DUPR style profile, match
+  history, raw response viewer.
+- `run_live.py` / `run_live.bat`: asks for credentials in the console on the
+  user's own machine, keeps them in process memory only, stores nothing.
+- `DEPLOY.md`, `render.yaml`, `Procfile`, `Dockerfile`, `fly.toml`,
+  `requirements.txt` (empty, stdlib only): Render is the recommended route
+  (free tier spins down after 15 idle minutes). Credentials belong in the
+  platform's environment variables. A public live mode site lets strangers
+  spend your DUPR quota; share live URLs carefully.
+- `API_ENDPOINTS.md`, `dupr_partner_openapi.json`, `tests/test_server.py`.
+
+## Remaining open items
+1. Live verification with a real credential (see Status). If the DUPR
+   account only signs in with Google or Apple, set a password on it first;
+   the API login requires one.
+2. Optional, not built: a shared access code and per visitor rate limiting
+   before any public live deployment, and rating change subscriptions via
+   the partner webhook endpoints.
+
+## Notes
+- Never commit or hard code credentials; env vars or `run_live.py` only.
+- The GitHub MCP connector cannot create repos (403); use the gh CLI, which
+  is logged in as williamchin999 with repo scope.
