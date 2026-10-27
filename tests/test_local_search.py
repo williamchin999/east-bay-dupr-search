@@ -1,0 +1,63 @@
+"""Tests for the local Pickleheads snapshot search (no network, no real data)."""
+import pathlib
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import server  # noqa: E402
+
+SAMPLE = [
+    {"n": "William C.", "r": 4.05, "d": "4.05 DUPR", "l": 1, "g": "Group A", "s": "leader"},
+    {"n": "William C.", "r": 4.05, "d": "4.05 DUPR", "l": 1, "g": "Group B", "s": "member"},
+    {"n": "William M.", "r": 4.0, "d": "4.0 DUPR", "l": 1, "g": "Group A", "s": "member"},
+    {"n": "Willow Z.", "r": 3.5, "d": "3.5 DUPR", "l": 1, "g": "Group A", "s": "member"},
+    {"n": "Steve L.", "r": 4.96, "d": "4.96 DUPR", "l": 1, "g": "Group B", "s": "member"},
+    {"n": "Steve C.", "r": 4.38, "d": "4.38 DUPR", "l": 1, "g": "Group B", "s": "member"},
+    {"n": "Steve C.", "r": 3.49, "d": "3.49 DUPR", "l": 1, "g": "Group A", "s": "member"},
+    {"n": "No Rating", "r": None, "d": None, "l": 0, "g": "Group A", "s": "member"},
+]
+
+INDEX = server.build_local_index(SAMPLE)
+
+
+class LocalIndexTests(unittest.TestCase):
+    def test_aggregation_merges_groups_and_keeps_entries(self):
+        agg = INDEX["William C."]
+        self.assertEqual(agg["groups"], ["Group A", "Group B"])
+        self.assertEqual(len(agg["entries"]), 2)
+        self.assertEqual(agg["bestRating"], 4.05)
+
+    def test_best_rating_picks_the_higher_entry(self):
+        self.assertEqual(INDEX["Steve C."]["bestRating"], 4.38)
+        self.assertEqual(INDEX["Steve C."]["bestDisplay"], "4.38 DUPR")
+
+    def test_rank_exact_match_first(self):
+        hits = server.rank_local("william c.", index=INDEX)
+        self.assertEqual(hits[0]["name"], "William C.")
+
+    def test_rank_prefix_orders_by_rating(self):
+        hits = server.rank_local("will", index=INDEX)
+        self.assertEqual([h["name"] for h in hits],
+                         ["William C.", "William M.", "Willow Z."])
+
+    def test_rank_token_prefix_matches_partial_name(self):
+        hits = server.rank_local("will c", index=INDEX)
+        self.assertEqual(hits[0]["name"], "William C.")
+
+    def test_rank_no_match_returns_empty(self):
+        self.assertEqual(server.rank_local("zzzz", index=INDEX), [])
+
+    def test_unrated_player_still_found(self):
+        hits = server.rank_local("no rating", index=INDEX)
+        self.assertEqual(len(hits), 1)
+        self.assertIsNone(hits[0]["bestRating"])
+
+    def test_bundled_snapshot_is_loaded(self):
+        # The real snapshot ships with the repo: 1,338 unique player names.
+        self.assertEqual(len(server.LOCAL_INDEX), 1338)
+        self.assertEqual(server.LOCAL_INDEX["William C."]["bestRating"], 4.05)
+        self.assertEqual(len(server.LOCAL_INDEX["William C."]["groups"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

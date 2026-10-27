@@ -13,9 +13,20 @@
   header.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;gap:10px;flex-wrap:wrap}
   h1{font-size:20px;margin:0}
   .mode{font-size:12px;color:var(--mute)}
-  form{display:flex;gap:8px;margin-bottom:18px}
-  input{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;min-width:0}
+  form{position:relative;max-width:640px;margin:30px auto 8px}
+  input{width:100%;padding:15px 58px 15px 24px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;min-width:0;box-shadow:0 1px 6px rgba(20,24,31,.13);outline:none}
+  input:focus{box-shadow:0 2px 12px rgba(20,24,31,.22);border-color:transparent}
+  form>button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:var(--acc);color:#fff;font-size:18px;cursor:pointer;padding:0}
   button{padding:11px 18px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  .hint{text-align:center;color:var(--mute);font-size:13px;margin:0 auto 20px;max-width:640px}
+  .suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 34px rgba(20,24,31,.20);overflow:hidden;z-index:40;text-align:left}
+  .sug{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:transparent;color:var(--ink);border:0;border-radius:0;padding:11px 18px;cursor:pointer;font:inherit;text-align:left}
+  .sug.sel{background:var(--bg)}
+  .sug .nm{font-weight:600}
+  .sug .sub{color:var(--mute);font-size:12.5px;font-weight:400}
+  .sug mark{background:transparent;color:inherit;font-weight:800;text-decoration:underline}
+  .rbadge{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700;white-space:nowrap}
+  .groupchip{display:inline-block;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 13px;font-size:13px;margin:0 8px 8px 0}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
   .note{font-size:12px;color:var(--mute)}
   h2{font-size:16px;margin:0 0 10px}
@@ -78,9 +89,11 @@
 <div class="wrap">
   <header class="top"><h1>Rally Rating Lookup</h1><span class="mode" id="mode"></span></header>
   <form id="f">
-    <input id="q" placeholder="Player name or DUPR id (demo: Avery, Jordan, or 1001)" autocomplete="off">
-    <button>Look up</button>
+    <input id="q" placeholder="Search a player name" autocomplete="off">
+    <button aria-label="Search">🔍</button>
+    <div class="suggest" id="suggest" hidden></div>
   </form>
+  <p class="hint">Start typing for instant suggestions from your Pickleheads groups. Press Enter to search DUPR as well.</p>
   <div id="out"></div>
   <p class="note">Independent tool. Not affiliated with or endorsed by DUPR. Ratings and reliability come from the DUPR API and belong to DUPR.</p>
 </div>
@@ -97,8 +110,111 @@ const fmtDelta = v => {
 
 fetch("/api/mode").then(r => r.json()).then(m => {
   const label = {partner:"Live data, official partner API", consumer:"Live data, consumer API", demo:"Demo data (fictional players)"}[m.mode] || m.mode;
-  $("#mode").textContent = label;
+  $("#mode").textContent = m.localPlayers ? `${label} · ${Number(m.localPlayers).toLocaleString()} players from your Pickleheads groups` : label;
 }).catch(() => {});
+
+/* ---------------- Google style instant suggestions ---------------- */
+let sugItems = [], sugSel = -1, sugTimer = null, sugSeq = 0;
+
+function hiName(name, q) {
+  const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return name.split(/(\s+)/).map(part => {
+    if (!part.trim()) return esc(part);
+    const low = part.toLowerCase();
+    const t = tokens.find(t => low.startsWith(t));
+    if (t && t.length) return `<mark>${esc(part.slice(0, t.length))}</mark>${esc(part.slice(t.length))}`;
+    return esc(part);
+  }).join("");
+}
+
+function hideSuggest() { const s = $("#suggest"); s.hidden = true; s.innerHTML = ""; sugItems = []; sugSel = -1; }
+
+function renderSuggest(q) {
+  const s = $("#suggest");
+  if (!sugItems.length) { hideSuggest(); return; }
+  s.innerHTML = sugItems.map((it, i) => {
+    const sub = it.source === "demo" ? "Demo player" : (it.groups || []).join(" · ");
+    const badge = it.display ? esc(it.display) : (it.source === "demo" ? "Demo" : "No rating");
+    return `<button type="button" class="sug${i === sugSel ? " sel" : ""}" data-i="${i}">
+      <span><span class="nm">${hiName(it.name, q)}</span><br><span class="sub">${esc(sub)}</span></span>
+      <span class="rbadge">${badge}</span></button>`;
+  }).join("");
+  s.hidden = false;
+  s.querySelectorAll(".sug").forEach(b => b.addEventListener("mousedown", e => { e.preventDefault(); pickSug(Number(b.dataset.i)); }));
+}
+
+async function fetchSuggest(q) {
+  const seq = ++sugSeq;
+  try {
+    const res = await getJson(`/api/suggest?q=${encodeURIComponent(q)}&limit=8`);
+    if (seq !== sugSeq) return;
+    sugItems = res.hits || []; sugSel = sugItems.length ? 0 : -1;
+    renderSuggest(q);
+  } catch (_) { hideSuggest(); }
+}
+
+function pickSug(i) {
+  const it = sugItems[i];
+  if (!it) return;
+  hideSuggest();
+  $("#q").value = it.name;
+  if (it.source === "pickleheads") showLocalPlayer(it.name);
+  else if (it.source === "demo") showPlayer(it.id);
+}
+
+$("#q").addEventListener("input", e => {
+  const v = e.target.value.trim();
+  clearTimeout(sugTimer);
+  if (!v) { hideSuggest(); return; }
+  sugTimer = setTimeout(() => fetchSuggest(v), 120);
+});
+$("#q").addEventListener("keydown", e => {
+  if ($("#suggest").hidden) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const n = sugItems.length;
+    if (!n) return;
+    sugSel = e.key === "ArrowDown" ? (sugSel + 1) % n : (sugSel - 1 + n) % n;
+    renderSuggest($("#q").value.trim());
+  } else if (e.key === "Enter" && sugSel >= 0) {
+    e.preventDefault(); pickSug(sugSel);
+  } else if (e.key === "Escape") { hideSuggest(); }
+});
+$("#q").addEventListener("blur", () => setTimeout(hideSuggest, 150));
+
+/* ---------------- local Pickleheads player ---------------- */
+async function showLocalPlayer(name) {
+  const out = $("#out");
+  out.innerHTML = '<div class="card note">Loading…</div>';
+  try {
+    const p = await getJson(`/api/local/player?name=${encodeURIComponent(name)}`);
+    const rows = (p.entries || []).map(en => `
+      <div class="pstat"><span>${esc(en.group)}${en.section === "leader" ? " · Leader" : ""}</span><span class="v">${esc(en.display || "No rating shown")}</span></div>`).join("");
+    out.innerHTML = `
+      <div class="profile">
+        <div class="phead">
+          <button class="pback" id="pback" aria-label="Back to search">‹</button>
+          <span class="ptitle">Player Profile</span>
+        </div>
+        <div class="pwho">
+          <div class="avatar init">${esc(initials(p.name))}</div>
+          <div>
+            <h2 class="pname">${esc(p.name)}</h2>
+            <div class="psub">Pickleheads groups</div>
+          </div>
+        </div>
+        <div class="fmtrow">
+          <div class="fmt sel"><span class="flbl">🏓 Pickleheads rating</span><span class="fbig">${esc(p.display || "NR")}</span></div>
+        </div>
+        <div style="margin-top:16px">${(p.groups || []).map(g => `<span class="groupchip">${esc(g)}</span>`).join("")}</div>
+        <div class="pstats">${rows}</div>
+        <p class="pnote" style="margin-top:12px">Rating as displayed on Pickleheads on ${esc(p.scrapedOn || "")}. Pickleheads shows one rating per member, so it is not split into doubles and singles, and it comes from the static snapshot in this app rather than the live DUPR API.</p>
+      </div>`;
+    $("#pback").addEventListener("click", () => { $("#out").innerHTML = ""; $("#q").focus(); });
+  } catch (e) {
+    out.innerHTML = `<div class="card err">${esc(e.message)}</div>`;
+  }
+}
 
 /* ---------------- profile (DUPR presentation) ---------------- */
 let cur = null;           // {p, hits, entries}
@@ -270,17 +386,30 @@ async function showPlayer(id) {
 
 function showResults(res, q) {
   const out = $("#out");
-  if (!res.hits.length) {
+  const local = res.local || [];
+  if (!res.hits.length && !local.length) {
     out.innerHTML = `<div class="card err">No players matched “${esc(q)}”. Try a DUPR id instead.</div>`;
     return;
   }
-  out.innerHTML = `<div class="card"><h2>${res.total} result${res.total === 1 ? "" : "s"}</h2>` +
-    res.hits.map(h => `<button class="hit" data-id="${esc(h.id || "")}">
-      <span><strong>${esc(h.name)}</strong><br><span class="note">${[h.location, h.id ? "DUPR id " + h.id : ""].filter(Boolean).map(esc).join(" · ")}</span></span>
-      <span class="r">Doubles ${esc(h.doubles.rating)}${h.doubles.provisional ? "*" : ""}<br>Singles ${esc(h.singles.rating)}${h.singles.provisional ? "*" : ""}</span>
-    </button>`).join("") +
-    `<p class="note">* provisional</p></div>`;
-  out.querySelectorAll(".hit").forEach(b => b.addEventListener("click", () => showPlayer(b.dataset.id)));
+  let html = "";
+  if (local.length) {
+    html += `<div class="card"><h2>From your Pickleheads groups</h2>` +
+      local.map(p => `<button class="hit" data-local="${esc(p.name)}">
+        <span><strong>${esc(p.name)}</strong><br><span class="note">${(p.groups || []).map(esc).join(" · ")}</span></span>
+        <span class="r">${esc(p.display || "No rating")}</span>
+      </button>`).join("") + `</div>`;
+  }
+  if (res.hits.length) {
+    html += `<div class="card"><h2>${res.total} DUPR result${res.total === 1 ? "" : "s"}</h2>` +
+      res.hits.map(h => `<button class="hit" data-id="${esc(h.id || "")}">
+        <span><strong>${esc(h.name)}</strong><br><span class="note">${[h.location, h.id ? "DUPR id " + h.id : ""].filter(Boolean).map(esc).join(" · ")}</span></span>
+        <span class="r">Doubles ${esc(h.doubles.rating)}${h.doubles.provisional ? "*" : ""}<br>Singles ${esc(h.singles.rating)}${h.singles.provisional ? "*" : ""}</span>
+      </button>`).join("") +
+      `<p class="note">* provisional</p></div>`;
+  }
+  out.innerHTML = html;
+  out.querySelectorAll(".hit[data-id]").forEach(b => b.addEventListener("click", () => showPlayer(b.dataset.id)));
+  out.querySelectorAll(".hit[data-local]").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
 }
 
 async function go(q) {
@@ -288,17 +417,18 @@ async function go(q) {
   out.innerHTML = '<div class="card note">Searching…</div>';
   try {
     const res = await getJson(`/api/search?q=${encodeURIComponent(q)}&limit=25`);
+    const hasLocal = (res.local || []).length > 0;
     const exact = res.hits.filter(h => String(h.id || "").toLowerCase() === q.toLowerCase());
-    if (exact.length === 1) return showPlayer(exact[0].id);
-    if (res.hits.length === 1) return showPlayer(res.hits[0].id);
-    if (res.hits.length > 1) return showResults(res, q);
+    if (exact.length === 1 && !hasLocal) return showPlayer(exact[0].id);
+    if (res.hits.length === 1 && !hasLocal) return showPlayer(res.hits[0].id);
+    if (res.hits.length || hasLocal) return showResults(res, q);
     return showPlayer(q);
   } catch (e) {
     try { return await showPlayer(q); }
     catch (_) { out.innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   }
 }
-$("#f").addEventListener("submit", e => { e.preventDefault(); const v = $("#q").value.trim(); if (v) go(v); });
+$("#f").addEventListener("submit", e => { e.preventDefault(); hideSuggest(); const v = $("#q").value.trim(); if (v) go(v); });
 </script>
 </body>
 </html>

@@ -72,6 +72,27 @@ deploy file sets `HOST=0.0.0.0`; local runs stay on 127.0.0.1.
   plain messages. A 401 or 403 triggers one automatic re-login or token
   refresh before the error is shown.
 
+## Pickleheads group snapshot and instant search
+
+`data/pickleheads_players.json` is a static snapshot scraped from
+pickleheads.com on 2026-10-27: the two groups on William's account
+(East Bay Advanced series (EBAS), 200 members, and Fremont DUPR Club,
+1,309 members), 1,509 member entries covering 1,338 unique player names,
+each with the single rating Pickleheads displays on the member card.
+
+It powers a Google style search box: as you type, the app calls
+`GET /api/suggest?q=` and shows ranked suggestions with match highlighting,
+rating badges and group names, with arrow key and Enter navigation. Ranking
+is exact match, then name prefix, then per word prefix, then substring,
+then a loose subsequence match, with higher ratings first inside a tier.
+Selecting a Pickleheads suggestion opens a local profile served by
+`GET /api/local/player?name=`, and full searches show a "From your
+Pickleheads groups" section next to the DUPR results. The snapshot never
+updates itself, it works in every mode including fully offline, and its
+ratings are labelled as Pickleheads data rather than live DUPR API data.
+The full scrape also lives outside the app as SQLite, JSON and CSV in
+`~/workspace/your_files/pickleheads_dupr_database/`.
+
 ## Layout
 
 * `server.py` — stdlib only proxy and static server, all API flavours and
@@ -81,7 +102,11 @@ deploy file sets `HOST=0.0.0.0`; local runs stay on 127.0.0.1.
   request and response fields, and where each fact came from.
 * `dupr_partner_openapi.json` — the official partner OpenAPI document,
   fetched live from DUPR production on 2026-10-27, kept for reference.
+* `data/pickleheads_players.json` — the static Pickleheads group snapshot
+  behind the instant suggestion search (see the section above).
 * `tests/test_server.py` — offline tests for the normalisation layer.
+* `tests/test_local_search.py` — offline tests for the local index,
+  aggregation and ranking.
 * `DEPLOY.md` plus `render.yaml`, `Procfile`, `Dockerfile`, `fly.toml` and an
   empty `requirements.txt` — everything needed to put the app on a public URL.
 

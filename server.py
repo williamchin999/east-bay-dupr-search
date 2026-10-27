@@ -27,6 +27,9 @@ Hosting: set HOST=0.0.0.0 and let the platform assign PORT. See DEPLOY.md.
 Endpoints this server exposes to the browser:
     GET /api/mode
     GET /api/search?q=<name or id>&limit=25&offset=0
+    GET /api/suggest?q=<partial name>&limit=8   instant suggestions from the
+        bundled Pickleheads group snapshot (plus demo players in demo mode)
+    GET /api/local/player?name=<exact name>     one player from that snapshot
     GET /api/player/<duprId>
     GET /api/player/<duprId>/history?limit=100
     GET /api/player/<duprId>/rating_history?limit=100
@@ -419,6 +422,106 @@ def demo_search(q, limit=25, offset=0):
 
 
 # --------------------------------------------------------------------------
+# Local Pickleheads snapshot and instant suggestion search.
+#
+# data/pickleheads_players.json is a static scrape (2026-10-27) of the two
+# Pickleheads groups on William's account: 1,509 member entries with the
+# single rating Pickleheads displays per member card. It powers a fast,
+# offline, Google style suggestion search. It never updates itself and it
+# is not DUPR API data; ratings are labelled with their source in the UI.
+# --------------------------------------------------------------------------
+LOCAL_FILE = Path(__file__).parent / "data" / "pickleheads_players.json"
+
+
+def build_local_index(entries):
+    """Aggregate raw entries by player name (exact spelling as displayed)."""
+    index = {}
+    for e in entries:
+        name = e["n"]
+        agg = index.setdefault(name, {"name": name, "entries": [], "groups": [],
+                                      "bestRating": None, "bestDisplay": None})
+        agg["entries"].append({"group": e["g"], "rating": e["r"],
+                                "display": e["d"], "section": e["s"]})
+        if e["g"] not in agg["groups"]:
+            agg["groups"].append(e["g"])
+        if e["r"] is not None and (agg["bestRating"] is None or e["r"] > agg["bestRating"]):
+            agg["bestRating"] = e["r"]
+            agg["bestDisplay"] = e["d"]
+    return index
+
+
+def _load_local_index():
+    try:
+        raw = json.loads(LOCAL_FILE.read_text())
+        return build_local_index(raw["entries"]), raw.get("scraped_on")
+    except Exception:  # noqa: BLE001 - the app must still run without the file
+        return {}, None
+
+
+LOCAL_INDEX, LOCAL_SCRAPED_ON = _load_local_index()
+
+
+def _score_name(ql, qtokens, name):
+    """Rank one name against a query. Higher is a better match, 0 is no match."""
+    nl = name.lower()
+    if nl == ql:
+        return 100
+    ntokens = [t.strip(".") for t in nl.replace("(", " ").replace(")", " ").split()]
+    if nl.startswith(ql):
+        return 85
+    if qtokens and all(any(t.startswith(qt) for t in ntokens) for qt in qtokens):
+        return 80
+    if ql in nl:
+        return 55
+    if qtokens and all(qt in nl for qt in qtokens):
+        return 45
+    squished_q = ql.replace(" ", "")
+    squished_n = nl.replace(" ", "").replace(".", "")
+    it = iter(squished_n)
+    if squished_q and all(ch in it for ch in squished_q):
+        return 25
+    return 0
+
+
+def rank_local(query, index=None, limit=8):
+    """Best matching aggregated players from the local snapshot."""
+    index = LOCAL_INDEX if index is None else index
+    ql = (query or "").strip().lower()
+    if not ql:
+        return []
+    qtokens = [t.strip(".") for t in ql.split() if t.strip(".")]
+    scored = []
+    for agg in index.values():
+        s = _score_name(ql, qtokens, agg["name"])
+        if s:
+            scored.append((s, agg))
+    scored.sort(key=lambda x: (-x[0],
+                               -(x[1]["bestRating"] if x[1]["bestRating"] is not None else -1),
+                               x[1]["name"].lower()))
+    return [agg for _, agg in scored[:int(limit)]]
+
+
+def local_payload(agg):
+    return {"name": agg["name"], "rating": agg["bestRating"],
+            "display": agg["bestDisplay"], "groups": agg["groups"],
+            "entries": agg["entries"], "source": "pickleheads",
+            "scrapedOn": LOCAL_SCRAPED_ON}
+
+
+def suggest(query, limit=8):
+    """Suggestion list for the search box: local snapshot first, then demo
+    players when running in demo mode so the sample data stays findable."""
+    out = [local_payload(a) for a in rank_local(query, limit=limit)]
+    if MODE == "demo":
+        ql = (query or "").strip().lower()
+        for pid, p in DEMO.items():
+            if ql and (ql in p["fullName"].lower() or ql in pid):
+                out.append({"name": p["fullName"], "rating": None, "display": None,
+                            "groups": [], "entries": [], "source": "demo", "id": pid})
+    return out[:int(limit)]
+
+
+# --------------------------------------------------------------------------
 # Normalisation: every API flavour becomes one UI shape.
 #
 # Consumer ratings object (nested under "ratings", or flat on search hits):
@@ -683,6 +786,8 @@ class H(BaseHTTPRequestHandler):
                     "base": PARTNER_BASE if PARTNER else (CONSUMER_BASE if CONSUMER else None),
                     "search": True,
                     "ratingHistory": True,
+                    "localPlayers": len(LOCAL_INDEX),
+                    "localScrapedOn": LOCAL_SCRAPED_ON,
                 })
             if parts[:2] == ["api", "search"] and len(parts) == 2:
                 q = (qs.get("q") or [""])[0].strip()
@@ -694,8 +799,26 @@ class H(BaseHTTPRequestHandler):
                 hits = [normalise_player(h) for h in res["hits"]]
                 for h in hits:
                     h.pop("raw", None)
+                local = [local_payload(a) for a in rank_local(q, limit=25)]
                 return self._json(200, {"hits": hits, "total": res["total"],
-                                        "offset": res["offset"], "limit": res["limit"]})
+                                        "offset": res["offset"], "limit": res["limit"],
+                                        "local": local})
+            if parts[:2] == ["api", "suggest"] and len(parts) == 2:
+                q = (qs.get("q") or [""])[0].strip()
+                limit = int((qs.get("limit") or [8])[0])
+                if not q:
+                    return self._json(200, {"hits": []})
+                return self._json(200, {"hits": suggest(q, limit)})
+            if parts[:3] == ["api", "local", "player"] and len(parts) == 3:
+                name = (qs.get("name") or [""])[0].strip()
+                agg = LOCAL_INDEX.get(name)
+                if agg is None:
+                    low = name.lower()
+                    agg = next((a for a in LOCAL_INDEX.values()
+                                if a["name"].lower() == low), None)
+                if agg is None:
+                    return self._json(404, {"error": "That name is not in the Pickleheads snapshot."})
+                return self._json(200, local_payload(agg))
             if len(parts) == 3 and parts[:2] == ["api", "player"]:
                 pid = urllib.parse.unquote(parts[2])
                 if LIVE:

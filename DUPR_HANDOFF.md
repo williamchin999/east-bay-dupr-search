@@ -12,6 +12,26 @@ singles), provisional rating status, reliability score, and match history.
 https://github.com/williamchin999/rally_rating_lookup (PRIVATE, branch main)
 Local copy: `~/workspace/your_files/rally_rating_lookup/`
 
+## Update, 2026-10-27 (later): Pickleheads data and Google style search
+- William had his Pickleheads groups scraped the same day (East Bay
+  Advanced series (EBAS) 200 members, Fremont DUPR Club 1,309 members;
+  static database kept outside the app in
+  `~/workspace/your_files/pickleheads_dupr_database/`).
+- The scrape is now bundled into the app as `data/pickleheads_players.json`
+  (1,509 entries, 1,338 unique names) and powers an instant suggestion
+  search: `GET /api/suggest` ranks matches (exact, prefix, per word
+  prefix, substring, subsequence; higher rating first inside a tier), the
+  search box shows a Google style dropdown with highlighting, rating
+  badges and arrow key navigation, `GET /api/local/player?name=` serves an
+  aggregated local profile, and full searches add a "From your Pickleheads
+  groups" section beside the DUPR results. 18 unit tests pass, including 8
+  for the local index and ranking. Verified live in demo mode: "will"
+  suggests William C. (4.05, both groups) first, "steve l" suggests Steve
+  L. (4.96) first.
+- Pickleheads shows one rating per member card, so local profiles are
+  labelled as Pickleheads snapshot data, never split into doubles and
+  singles and never presented as live DUPR API data.
+
 ## Status
 - DONE: demo mode end to end (search, player, history, rating history, 404s),
   10 unit tests passing, JavaScript syntax checked, page served and verified.
