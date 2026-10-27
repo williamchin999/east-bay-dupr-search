@@ -60,7 +60,7 @@ cd rally_rating_lookup
 ### Demo mode (no credentials, fictional players)
 
 ```bash
-python3 src/server.py
+python src/server.py
 ```
 
 Then open http://localhost:8000 in a browser. Try the demo names Avery,
