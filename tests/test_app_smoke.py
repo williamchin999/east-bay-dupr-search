@@ -91,9 +91,11 @@ class RunningApp(unittest.TestCase):
         html = body.decode("utf-8")
         self.assertIn("East Bay Dupr Search", html)
         self.assertIn('id="pgrid"', html)
-        self.assertIn('class="hero"', html)
-        self.assertIn('id="fpanel"', html)
+        self.assertIn('class="topbar"', html)
+        self.assertIn('id="filters"', html)
         self.assertIn('id="fgroup"', html)
+        self.assertIn('id="fratedSeg"', html)
+        self.assertIn('id="fminR"', html)
 
 
 if __name__ == "__main__":

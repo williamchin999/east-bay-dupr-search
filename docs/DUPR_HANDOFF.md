@@ -32,6 +32,33 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
+## Update, 2026-10-28 (latest): page rebuilt to match the DUPR Search Players screen
+- William supplied a screenshot of the DUPR dashboard Search Players
+  page and asked for the Advanced filter and the profiles to match it,
+  and to commit when done. Built on his d98bc0a (body gradient, filter
+  icon in the hero, absolute positioned dropdown panel).
+- The page is now a dashboard layout in normal flow: full page blue
+  gradient (dark navy at the left to bright blue at the right), a white
+  pill top bar with the app name and mode, a left nav (Home, Players,
+  Filters, all wired to real actions), a centre column headed Search
+  Players with the search pill, filter toggle and Shuffle in one row,
+  and a right hand Filters column. His absolute positioned dropdown
+  panel is gone; the filters column cannot overlap anything.
+- Player list items are white cards in the screenshot shape: avatar
+  initials in a light blue circle, name with the rating beside it,
+  group line, role and group count line, chevron tile at the right.
+  The snapshot profile is a white card in the same language; search
+  results and messages also render in white cards. local_payload now
+  includes each player's sections so cards can show Leader or Member.
+- Filters column follows the screenshot: Filters header with Apply and
+  Clear All text actions, Group as a white pill select, DUPR Rating as
+  minimum and maximum sliders with a live range readout and tick
+  labels, Rating status and Role as segmented pill controls (Anybody,
+  Rated, No rating and Everyone, Leaders, Members, echoing the Gender
+  control), Sort as a white pill select. Fields the snapshot does not
+  carry (location, distance, gender, age, doubles versus singles) were
+  not faked. 33 tests pass; smoke assertions updated to the new shell.
+
 ## Update, 2026-10-28 (later): Advanced filters and the front page gradient
 - Built on William's refactor commit 3527f89 (server split into config,
   dupr, local, normalise and handlers modules; app renamed East Bay Dupr

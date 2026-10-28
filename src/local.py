@@ -153,6 +153,7 @@ def rank_local(query, index=None, limit=8):
 def local_payload(agg):
     return {"name": agg["name"], "rating": agg["bestRating"],
             "display": agg["bestDisplay"], "groups": agg["groups"],
+            "sections": sorted({e["section"] for e in agg["entries"]}),
             "source": "pickleheads",
             "scrapedOn": LOCAL_SCRAPED_ON}
 

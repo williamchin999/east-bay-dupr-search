@@ -192,14 +192,17 @@ player on the home page.
   over time chart with a Week and Month toggle, match history, and a raw
   response viewer. In local mode a player page is the snapshot profile:
   their rating in each of your groups.
-* Home page: a blue gradient hero in the DUPR style carries the title
-  and the search box, and below it 50 random players from the Pickleheads
-  snapshot, reshuffled on every load or with the Shuffle button, each
-  opening its snapshot profile. An Advanced filters panel above the list
-  filters it by group, rating range, rating status and role, with three
-  sort orders, served by `GET /api/browse`; the group choices come from
-  the snapshot itself. The panel is a plain grid of labelled fields with
-  uniform control heights, so the fields line up at any window width.
+* Home page: a dashboard layout modelled on the DUPR Search Players
+  screen. Full page blue gradient, a white pill top bar, a left nav, a
+  centre column of white player cards (avatar initials, name and
+  rating, group and role lines), and a right hand Filters column with
+  Apply and Clear All: group, a DUPR Rating range on sliders, rating
+  status and role as segmented pill controls, and sort order, served
+  by `GET /api/browse` with the group choices coming from the snapshot
+  itself. The list starts as 50 random players, reshuffled on every
+  load or with the Shuffle button, each opening its snapshot profile
+  as a white card. Everything is in normal flow, so nothing overlaps
+  at any window width.
 * Match history: consumer mode returns teams, games and winners; partner
   mode returns one entry per match with the rating change and the post
   match rating, because that is all the partner match search entry

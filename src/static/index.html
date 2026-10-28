@@ -102,7 +102,6 @@
   .ftoggle{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;font:inherit}
   .ftoggle:hover{border-color:var(--acc)}
   .ftoggle .cnt{background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
-  .fpanel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
   .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px}
   .field{display:flex;flex-direction:column;gap:6px;min-width:0}
   .field>label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
@@ -120,77 +119,180 @@
   .pcard:hover{border-color:var(--acc)}
   .pcard .nm{font-weight:700}
   .pcard .sub{color:var(--mute);font-size:12px}
-  #random{position:relative}
-  #fpanel{position:absolute;right:0;top:44px;width:340px;max-width:90vw;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.15);z-index:20}
 
+
+  /* ==========================================================================
+     DUPR dashboard restyle, matching the Search Players screen: full page
+     blue gradient, white pill top bar, left nav, a centre column of white
+     player cards, and a filters column on the right in normal flow.
+     Nothing in the layout is absolutely positioned except the search
+     button and the suggestion dropdown, both anchored to the search form,
+     so fields and cards cannot overlap at any width.
+     ========================================================================== */
+  body{background:linear-gradient(92deg,#03234f 0%,#0056b3 34%,#0082f3 68%,#2f9dff 100%);background-attachment:fixed;color:#fff}
+  .wrap{max-width:1280px;padding:16px 22px 48px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border-radius:999px;padding:10px 12px 10px 22px;box-shadow:0 4px 18px rgba(3,35,79,.25);margin-bottom:22px}
+  .brand{font-size:19px;font-weight:800;letter-spacing:.01em;color:#0a2a6b;white-space:nowrap}
+  .topright{display:flex;align-items:center;gap:12px;min-width:0}
+  .topbar .mode{color:#667085;font-size:12px;text-align:right}
+  .topava{width:38px;height:38px;border-radius:50%;background:#cfe7ff;color:#0a55b4;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+  .layout{display:grid;grid-template-columns:180px minmax(0,620px) 320px;gap:30px;justify-content:center;align-items:start}
+  .sidenav{display:flex;flex-direction:column;gap:4px;padding-top:6px}
+  .navitem{display:flex;align-items:center;gap:11px;background:transparent;border:0;border-radius:10px;color:rgba(255,255,255,.88);font:inherit;font-size:15px;font-weight:600;padding:10px 12px;cursor:pointer;text-align:left}
+  .navitem:hover{background:rgba(255,255,255,.12);color:#fff}
+  .navitem.sel{background:rgba(255,255,255,.18);color:#fff}
+  .navico{width:20px;text-align:center;font-size:16px;flex:none}
+  .maincol{min-width:0}
+  .ptitle{font-size:27px;font-weight:800;color:#fff;margin:2px 0 16px}
+  .searchwrap{display:flex;align-items:center;gap:10px;max-width:none;margin:0}
+  .searchwrap form{flex:1;max-width:none;margin:0}
+  .searchwrap input{height:46px;padding:0 52px 0 20px;font-size:15.5px;box-shadow:0 2px 10px rgba(3,35,79,.25)}
+  .searchwrap form>button{width:38px;height:38px;right:5px}
+  .ftoggle{width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+  .ftoggle:hover{background:rgba(255,255,255,.3)}
+  .ftoggle svg{stroke:#fff;margin:0}
+  .shufflebtn{background:#fff;color:#0a2a6b;border:0;border-radius:999px;height:46px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer;flex:none}
+  .shufflebtn:hover{background:#eaf3ff}
+  .hint{color:rgba(255,255,255,.82);text-align:left;margin:12px 0 4px;max-width:none}
+  .rhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 10px}
+  .rhead h3{color:#fff;font-size:16.5px;font-weight:700;margin:0}
+  .fcount{color:rgba(255,255,255,.85);font-size:13.5px;margin:0}
+  .note.onblue{color:rgba(255,255,255,.85)}
+  /* Player cards: white, single column, like the DUPR search results. */
+  .pgrid{display:flex;flex-direction:column;gap:12px;margin-top:0}
+  .pcard{display:flex;align-items:center;gap:14px;width:100%;background:#fff;color:#14181f;border:0;border-radius:14px;padding:13px 16px;cursor:pointer;font:inherit;text-align:left;box-shadow:0 2px 8px rgba(3,35,79,.18)}
+  .pcard:hover{box-shadow:0 4px 16px rgba(3,35,79,.3)}
+  .pava{width:46px;height:46px;border-radius:50%;background:#d7e9fd;color:#0a55b4;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+  .pmain{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+  .pcard .nm{font-weight:700;font-size:15.5px;color:#16294d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pcard .prating{color:#8a94a6;font-weight:500;font-size:13.5px;margin-left:7px}
+  .pcard .sub{color:#7a8699;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pchev{margin-left:auto;width:34px;height:34px;border-radius:9px;background:#eef2f7;color:#5b6b82;display:grid;place-items:center;font-size:19px;flex:none}
+  /* Filters column: stacked sections, white labels, pill controls. */
+  .filters{position:sticky;top:16px;min-width:0}
+  .filters[hidden]{display:none}
+  .fhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:20px}
+  .ftitle{font-size:18px;font-weight:800;color:#fff}
+  .fheadbtns{display:flex;gap:16px}
+  .fapply,.fclear{background:transparent;border:0;color:#fff;font:inherit;font-size:14.5px;cursor:pointer;padding:4px 2px}
+  .fapply{font-weight:800}
+  .fclear{font-weight:600;opacity:.92}
+  .fapply:hover,.fclear:hover{text-decoration:underline}
+  .fsec{margin-bottom:22px}
+  .fsec>label,.flab2{display:block;font-size:15px;font-weight:700;color:#fff;margin-bottom:9px}
+  .flabelrow{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
+  .flabelrow span:first-child{font-size:15px;font-weight:700;color:#fff}
+  .fval{color:#fff;font-weight:700;font-size:14.5px}
+  .pillctl{width:100%;height:46px;border:0;border-radius:999px;background:#fff;color:#14181f;font:inherit;font-size:14.5px;padding:0 16px;min-width:0}
+  .flab{display:block;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.85);margin:8px 0 2px}
+  .filters input[type=range]{width:100%;accent-color:#fff;height:28px;cursor:pointer;background:transparent;margin:0}
+  .ticks{display:flex;justify-content:space-between;color:rgba(255,255,255,.75);font-size:11px;margin-top:2px;padding:0 1px}
+  .seg2{display:flex;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;overflow:hidden}
+  .seg2 button{flex:1;background:transparent;border:0;color:#fff;font:inherit;font-size:14px;font-weight:600;padding:9px 2px;cursor:pointer;min-width:0}
+  .seg2 button.sel{background:rgba(255,255,255,.32)}
+  .seg2 button:hover{background:rgba(255,255,255,.18)}
+  .seg2 button.sel:hover{background:rgba(255,255,255,.32)}
+  /* Results, profiles and messages sit in white cards over the gradient. */
+  #out{max-width:880px;margin:0 auto}
+  .card{background:#fff;color:#14181f;border:0;border-radius:14px;box-shadow:0 2px 10px rgba(3,35,79,.2)}
+  .card .note{color:#667085}
+  .hit{color:#14181f}
+  .hit .r{color:#667085}
+  /* Snapshot profile as a white card. */
+  .prof{padding:22px}
+  .profhead{display:flex;align-items:flex-start;gap:8px}
+  .pback2{width:36px;height:36px;border-radius:50%;background:#eef2f7;color:#16294d;border:0;font-size:19px;line-height:1;padding:0;cursor:pointer;flex:none}
+  .pback2:hover{background:#dde7f3}
+  .profwho{display:flex;align-items:center;gap:14px;margin:8px 0 4px}
+  .profwho .pava{width:56px;height:56px;font-size:18px}
+  .profname{font-size:21px;font-weight:800;color:#16294d;margin:0}
+  .profsub{color:#7a8699;font-size:13.5px}
+  .profbig{font-size:36px;font-weight:800;color:#0a55b4;margin:14px 0 2px}
+  .profbig small{font-size:14px;color:#7a8699;font-weight:600}
+  .gchip{display:inline-block;background:#eef4fd;color:#0a55b4;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600;margin:0 8px 8px 0}
+  .profnote{color:#667085;font-size:13px;margin-top:10px}
+  @media (max-width:1080px){.layout{grid-template-columns:150px minmax(0,1fr) 280px;gap:22px}}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .sidenav{flex-direction:row;flex-wrap:wrap;padding-top:0}
+    .filters{position:static;order:3}
+    .topbar .mode{display:none}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <section class="hero">
-    <header class="top"><h1>East Bay Dupr Search</h1><span class="mode" id="mode"></span></header>
-    <div class="searchwrap">
-      <form id="f">
-        <input id="q" placeholder="Search a player name" autocomplete="off">
-        <button aria-label="Search">🔍</button>
-        <div class="suggest" id="suggest" hidden></div>
-      </form>
-      <button class="ftoggle" id="ftoggle" type="button" aria-expanded="false" aria-controls="fpanel" title="Advanced filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg></button>
-    </div>
-  </section>
-  <p class="hint">Start typing for instant suggestions from your Pickleheads groups, or press Enter to search.</p>
-  <section id="random">
-    <div class="fbar">
-      <span class="note">Filter the player list by group, rating and role.</span>
-    </div>
-    <div class="fpanel" id="fpanel" hidden>
-      <div class="fgrid">
-        <div class="field">
-          <label for="fgroup">Group</label>
-          <select id="fgroup"><option value="">All groups</option></select>
-        </div>
-        <div class="field">
-          <label id="frangeLbl">Rating range</label>
-          <div class="range2" role="group" aria-labelledby="frangeLbl">
-            <input id="fmin" type="number" step="0.25" min="2" max="8" placeholder="Min" inputmode="decimal" aria-label="Minimum rating">
-            <span>to</span>
-            <input id="fmax" type="number" step="0.25" min="2" max="8" placeholder="Max" inputmode="decimal" aria-label="Maximum rating">
-          </div>
-        </div>
-        <div class="field">
-          <label for="frated">Rating status</label>
-          <select id="frated">
-            <option value="all">All players</option>
-            <option value="rated">Rated only</option>
-            <option value="unrated">No rating shown</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="fsection">Role</label>
-          <select id="fsection">
-            <option value="">Everyone</option>
-            <option value="leader">Leaders</option>
-            <option value="member">Members</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="fsort">Sort by</label>
-          <select id="fsort">
-            <option value="rating_desc">Rating, high to low</option>
-            <option value="rating_asc">Rating, low to high</option>
-            <option value="name">Name, A to Z</option>
-          </select>
+  <header class="topbar">
+    <div class="brand">East Bay Dupr Search</div>
+    <div class="topright"><span class="mode" id="mode"></span><span class="topava" aria-hidden="true">EB</span></div>
+  </header>
+  <div id="random" class="layout">
+    <nav class="sidenav" aria-label="Sections">
+      <button type="button" class="navitem" id="navHome"><span class="navico">⌂</span>Home</button>
+      <button type="button" class="navitem sel" id="navPlayers"><span class="navico">◎</span>Players</button>
+      <button type="button" class="navitem" id="navFilters"><span class="navico">⧩</span>Filters</button>
+    </nav>
+    <main class="maincol">
+      <h2 class="ptitle">Search Players</h2>
+      <div class="searchwrap">
+        <form id="f">
+          <input id="q" placeholder="Search" autocomplete="off" aria-label="Search a player name">
+          <button aria-label="Search">🔍</button>
+          <div class="suggest" id="suggest" hidden></div>
+        </form>
+        <button class="ftoggle" id="ftoggle" type="button" aria-expanded="true" aria-controls="filters" title="Toggle filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg></button>
+        <button class="shufflebtn" id="shuffle" type="button">Shuffle</button>
+      </div>
+      <p class="hint">Start typing for instant suggestions from your Pickleheads groups, or press Enter to search.</p>
+      <div class="rhead"><h3 id="gridTitle">50 random players from your Pickleheads groups</h3><span class="fcount" id="fresult"></span></div>
+      <div class="pgrid" id="pgrid"><p class="note onblue">Loading players…</p></div>
+    </main>
+    <aside class="filters" id="filters" aria-label="Advanced filters">
+      <div class="fhead">
+        <span class="ftitle" id="ftitle">Filters</span>
+        <span class="fheadbtns">
+          <button class="fapply" id="fapply" type="button">Apply</button>
+          <button class="fclear" id="fclear" type="button">Clear All</button>
+        </span>
+      </div>
+      <div class="fsec">
+        <label for="fgroup">Group</label>
+        <select id="fgroup" class="pillctl"><option value="">All groups</option></select>
+      </div>
+      <div class="fsec">
+        <div class="flabelrow"><span>DUPR Rating</span><span class="fval" id="frangeVal">2.0 to 8.0</span></div>
+        <label class="flab" for="fminR">Minimum</label>
+        <input id="fminR" type="range" min="2" max="8" step="0.25" value="2">
+        <label class="flab" for="fmaxR">Maximum</label>
+        <input id="fmaxR" type="range" min="2" max="8" step="0.25" value="8">
+        <div class="ticks"><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+      </div>
+      <div class="fsec">
+        <span class="flab2">Rating status</span>
+        <div class="seg2" id="fratedSeg" role="group" aria-label="Rating status">
+          <button type="button" data-v="all" class="sel">Anybody</button>
+          <button type="button" data-v="rated">Rated</button>
+          <button type="button" data-v="unrated">No rating</button>
         </div>
       </div>
-      <div class="factions">
-        <button class="fapply" id="fapply" type="button">Apply filters</button>
-        <button class="fclear" id="fclear" type="button">Clear</button>
-        <span class="fcount" id="fresult"></span>
+      <div class="fsec">
+        <span class="flab2">Role</span>
+        <div class="seg2" id="fsectionSeg" role="group" aria-label="Role in the group">
+          <button type="button" data-v="" class="sel">Everyone</button>
+          <button type="button" data-v="leader">Leaders</button>
+          <button type="button" data-v="member">Members</button>
+        </div>
       </div>
-    </div>
-    <div class="rhead"><h2 class="sech" id="gridTitle">50 random players from your Pickleheads groups</h2><button id="shuffle" type="button">Shuffle</button></div>
-    <div class="pgrid" id="pgrid"><p class="note">Loading players…</p></div>
-  </section>
+      <div class="fsec">
+        <label for="fsort">Sort by</label>
+        <select id="fsort" class="pillctl">
+          <option value="rating_desc">Rating, high to low</option>
+          <option value="rating_asc">Rating, low to high</option>
+          <option value="name">Name, A to Z</option>
+        </select>
+      </div>
+    </aside>
+  </div>
   <div id="out"></div>
   <p class="note">Independent tool. Not affiliated with or endorsed by DUPR. Player data shown here comes from your Pickleheads groups and, when live credentials are set, the DUPR API.</p>
 </div>
@@ -287,23 +389,21 @@ async function showLocalPlayer(name) {
   try {
     const p = await getJson(`/api/local/player?name=${encodeURIComponent(name)}`);
     out.innerHTML = `
-      <div class="profile">
-        <div class="phead">
-          <button class="pback" id="pback" aria-label="Back to search">‹</button>
-          <span class="ptitle">Player Profile</span>
+      <div class="card prof">
+        <div class="profhead">
+          <button class="pback2" id="pback" aria-label="Back to search">‹</button>
+          <span class="profsub">Player Profile</span>
         </div>
-        <div class="pwho">
-          <div class="avatar init">${esc(initials(p.name))}</div>
+        <div class="profwho">
+          <span class="pava">${esc(initials(p.name))}</span>
           <div>
-            <h2 class="pname">${esc(p.name)}</h2>
-            <div class="psub">Pickleheads groups</div>
+            <h2 class="profname">${esc(p.name)}</h2>
+            <div class="profsub">${(p.sections || []).includes("leader") ? "Leader" : "Member"} · Pickleheads groups</div>
           </div>
         </div>
-        <div class="fmtrow" style="grid-template-columns:1fr">
-          <div class="fmt sel"><span class="fbig">${esc(p.display || "NR")}</span></div>
-        </div>
-        <div style="margin-top:16px">${(p.groups || []).map(g => `<span class="groupchip">${esc(g)}</span>`).join("")}</div>
-        <p class="pnote" style="margin-top:12px">Rating as displayed on Pickleheads on ${esc(p.scrapedOn || "")}. Pickleheads shows one rating per member, so it is not split into doubles and singles, and it comes from the static snapshot in this app rather than the live DUPR API.</p>
+        <div class="profbig">${esc(p.display || "NR")} <small>rating as shown on Pickleheads</small></div>
+        <div>${(p.groups || []).map(g => `<span class="gchip">${esc(g)}</span>`).join("")}</div>
+        <p class="profnote">Rating as displayed on Pickleheads on ${esc(p.scrapedOn || "")}. Pickleheads shows one rating per member, so it is not split into doubles and singles, and it comes from the static snapshot in this app rather than the live DUPR API.</p>
       </div>`;
     $("#pback").addEventListener("click", () => { $("#out").innerHTML = ""; $("#q").focus(); });
   } catch (e) {
@@ -526,11 +626,19 @@ async function go(q) {
 /* ---------------- Player grid: random 50, or Advanced filters ---------------- */
 function renderGrid(hits) {
   const grid = $("#pgrid");
-  grid.innerHTML = hits.map(h => `<button type="button" class="pcard" data-local="${esc(h.name)}">
-      <span class="nm">${esc(h.name)}</span>
-      ${h.display ? `<span class="rbadge">${esc(h.display)}</span>` : `<span class="sub">No rating shown</span>`}
-      <span class="sub">${(h.groups || []).map(esc).join(" · ")}</span>
-    </button>`).join("");
+  grid.innerHTML = hits.map(h => {
+    const role = (h.sections || []).includes("leader") ? "Leader" : "Member";
+    const gcount = (h.groups || []).length;
+    return `<button type="button" class="pcard" data-local="${esc(h.name)}">
+      <span class="pava">${esc(initials(h.name))}</span>
+      <span class="pmain">
+        <span class="nm">${esc(h.name)}<span class="prating">${esc(h.display || "No rating shown")}</span></span>
+        <span class="sub">${(h.groups || []).map(esc).join(" · ")}</span>
+        <span class="sub">${role} · ${gcount} group${gcount === 1 ? "" : "s"}</span>
+      </span>
+      <span class="pchev">›</span>
+    </button>`;
+  }).join("");
   grid.querySelectorAll(".pcard").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
 }
 
@@ -553,25 +661,52 @@ async function loadRandom() {
 $("#shuffle").addEventListener("click", loadRandom);
 loadRandom();
 
+/* Segmented pill controls (Rating status, Role) keep their value here. */
+const segState = { rated: "all", section: "" };
+
+function wireSeg(id, key) {
+  const el = $(id);
+  el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    el.querySelectorAll("button").forEach(x => x.classList.remove("sel"));
+    b.classList.add("sel");
+    segState[key] = b.dataset.v;
+  }));
+}
+wireSeg("#fratedSeg", "rated");
+wireSeg("#fsectionSeg", "section");
+
+function resetSeg(id, key, value) {
+  segState[key] = value;
+  $(id).querySelectorAll("button").forEach(x => x.classList.toggle("sel", x.dataset.v === value));
+}
+
+function rangeLabel() {
+  const lo = Number($("#fminR").value), hi = Number($("#fmaxR").value);
+  $("#frangeVal").textContent = `${lo.toFixed(1)} to ${hi.toFixed(1)}`;
+}
+$("#fminR").addEventListener("input", rangeLabel);
+$("#fmaxR").addEventListener("input", rangeLabel);
+rangeLabel();
+
 function readFilters() {
-  return { group: $("#fgroup").value, min: $("#fmin").value, max: $("#fmax").value,
-           rated: $("#frated").value, section: $("#fsection").value, sort: $("#fsort").value };
+  const lo = Number($("#fminR").value), hi = Number($("#fmaxR").value);
+  return { group: $("#fgroup").value,
+           min: lo > 2 ? String(lo) : "", max: hi < 8 ? String(hi) : "",
+           rated: segState.rated, section: segState.section, sort: $("#fsort").value };
 }
 
 async function applyFilters() {
   const f = readFilters();
   const n = [f.group, f.min, f.max, f.section].filter(v => v !== "").length
           + (f.rated !== "all" ? 1 : 0) + (f.sort !== "rating_desc" ? 1 : 0);
-  const badge = $("#fcnt");
-  badge.hidden = n === 0;
-  badge.textContent = n;
+  $("#ftitle").textContent = n ? `Filters (${n})` : "Filters";
   const params = new URLSearchParams({ limit: "50", sort: f.sort, rated: f.rated });
   if (f.group) params.set("group", f.group);
   if (f.min) params.set("min", f.min);
   if (f.max) params.set("max", f.max);
   if (f.section) params.set("section", f.section);
   const grid = $("#pgrid");
-  grid.innerHTML = '<p class="note">Loading players…</p>';
+  grid.innerHTML = '<p class="note onblue">Loading players…</p>';
   try {
     const d = await getJson(`/api/browse?${params}`);
     $("#gridTitle").textContent = "Players matching your filters";
@@ -580,7 +715,7 @@ async function applyFilters() {
       ? `Showing ${d.hits.length} of ${Number(d.total).toLocaleString()} matching players`
       : "No players match those filters";
     if (!d.hits.length) {
-      grid.innerHTML = '<p class="note">No players match those filters. Loosen the rating range or clear a filter.</p>';
+      grid.innerHTML = '<p class="note onblue">No players match those filters. Loosen the rating range or clear a filter.</p>';
       return;
     }
     renderGrid(d.hits);
@@ -590,21 +725,26 @@ async function applyFilters() {
 }
 
 function clearFilters() {
-  $("#fgroup").value = ""; $("#fmin").value = ""; $("#fmax").value = "";
-  $("#frated").value = "all"; $("#fsection").value = ""; $("#fsort").value = "rating_desc";
-  const badge = $("#fcnt");
-  badge.hidden = true;
-  badge.textContent = "0";
+  $("#fgroup").value = "";
+  $("#fminR").value = "2"; $("#fmaxR").value = "8"; rangeLabel();
+  resetSeg("#fratedSeg", "rated", "all");
+  resetSeg("#fsectionSeg", "section", "");
+  $("#fsort").value = "rating_desc";
+  $("#ftitle").textContent = "Filters";
   loadRandom();
 }
 
-$("#ftoggle").addEventListener("click", () => {
-  const panel = $("#fpanel");
-  panel.hidden = !panel.hidden;
-  $("#ftoggle").setAttribute("aria-expanded", String(!panel.hidden));
-});
+function toggleFilters() {
+  const col = $("#filters");
+  col.hidden = !col.hidden;
+  $("#ftoggle").setAttribute("aria-expanded", String(!col.hidden));
+}
+$("#ftoggle").addEventListener("click", toggleFilters);
 $("#fapply").addEventListener("click", applyFilters);
 $("#fclear").addEventListener("click", clearFilters);
+$("#navFilters").addEventListener("click", toggleFilters);
+$("#navHome").addEventListener("click", () => { $("#out").innerHTML = ""; window.scrollTo({ top: 0, behavior: "smooth" }); $("#q").focus(); });
+$("#navPlayers").addEventListener("click", () => { $("#out").innerHTML = ""; $("#pgrid").scrollIntoView({ behavior: "smooth", block: "start" }); });
 new MutationObserver(() => { $("#random").hidden = $("#out").innerHTML.trim() !== ""; })
   .observe($("#out"), {childList: true, subtree: true, characterData: true});
 
