@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rally Rating Lookup</title>
+<title>East Bay Dupr Search</title>
 <style>
-  :root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#667085;--line:#e4e7ec;--acc:#0b5ed7;--warn:#b45309;--warnbg:#fef3c7;--win:#15803d;--loss:#b91c1c;--sing:#7c3aed}
-  @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#eef1f5;--mute:#98a2b3;--line:#272d38;--acc:#4d9fff;--warn:#fbbf24;--warnbg:#3a2e0b;--win:#4ade80;--loss:#f87171;--sing:#c4b5fd}}
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#667085;--line:#e4e7ec;--acc:#0082f3;--warn:#b45309;--warnbg:#fef3c7;--win:#15803d;--loss:#b91c1c;--sing:#00a3e0}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#eef1f5;--mute:#98a2b3;--line:#272d38;--acc:#2f85ff;--warn:#fbbf24;--warnbg:#3a2e0b;--win:#4ade80;--loss:#f87171;--sing:#00a3e0}}
   *{box-sizing:border-box}
   body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
   .wrap{max-width:880px;margin:0 auto;padding:20px 16px 60px}
@@ -47,7 +47,7 @@
   /* Player profile, styled after the DUPR dashboard profile and Performance
      views (blue gradient panel, white type, pill controls). This is a
      presentation match only: the name, logo and branding stay our own. */
-  .profile{background:linear-gradient(165deg,#0d6cf2 0%,#0a4fc0 45%,#07347f 100%);color:#fff;border-radius:20px;padding:22px 22px 18px;margin-bottom:16px;box-shadow:0 10px 30px rgba(7,52,127,.25)}
+  .profile{background:linear-gradient(165deg,#0082f3 0%,#0056b3 45%,#003d80 100%);color:#fff;border-radius:20px;padding:22px 22px 18px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,61,128,.25)}
   .profile .phead{display:flex;align-items:center;gap:10px;margin-bottom:18px}
   .pback{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;border:0;font-size:19px;line-height:1;padding:0;cursor:pointer;flex:none}
   .pback:hover{background:rgba(255,255,255,.28)}
@@ -60,7 +60,7 @@
   .pchiprow{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 4px}
   .idchip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600}
   .idchip button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
-  .sharebtn{background:#fff;color:#0a3d91;border:0;border-radius:999px;padding:8px 22px;font-weight:700;cursor:pointer;font-size:13.5px}
+  .sharebtn{background:#fff;color:#003d80;border:0;border-radius:999px;padding:8px 22px;font-weight:700;cursor:pointer;font-size:13.5px}
   .fmtrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
   .fmt{background:transparent;border:0;border-radius:14px;padding:12px 14px;text-align:left;color:rgba(255,255,255,.65);cursor:pointer;font:inherit}
   .fmt .flbl{font-size:13.5px;font-weight:600;display:flex;gap:7px;align-items:center}
@@ -95,7 +95,7 @@
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><h1>Rally Rating Lookup</h1><span class="mode" id="mode"></span></header>
+  <header class="top"><h1>East Bay Dupr Search</h1><span class="mode" id="mode"></span></header>
   <form id="f">
     <input id="q" placeholder="Search a player name" autocomplete="off">
     <button aria-label="Search">🔍</button>
@@ -199,8 +199,6 @@ async function showLocalPlayer(name) {
   out.innerHTML = '<div class="card note">Loading…</div>';
   try {
     const p = await getJson(`/api/local/player?name=${encodeURIComponent(name)}`);
-    const rows = (p.entries || []).map(en => `
-      <div class="pstat"><span>${esc(en.group)}${en.section === "leader" ? " · Leader" : ""}</span><span class="v">${esc(en.display || "No rating shown")}</span></div>`).join("");
     out.innerHTML = `
       <div class="profile">
         <div class="phead">
@@ -214,11 +212,10 @@ async function showLocalPlayer(name) {
             <div class="psub">Pickleheads groups</div>
           </div>
         </div>
-        <div class="fmtrow">
-          <div class="fmt sel"><span class="flbl">🏓 Pickleheads rating</span><span class="fbig">${esc(p.display || "NR")}</span></div>
+        <div class="fmtrow" style="grid-template-columns:1fr">
+          <div class="fmt sel"><span class="fbig">${esc(p.display || "NR")}</span></div>
         </div>
         <div style="margin-top:16px">${(p.groups || []).map(g => `<span class="groupchip">${esc(g)}</span>`).join("")}</div>
-        <div class="pstats">${rows}</div>
         <p class="pnote" style="margin-top:12px">Rating as displayed on Pickleheads on ${esc(p.scrapedOn || "")}. Pickleheads shows one rating per member, so it is not split into doubles and singles, and it comes from the static snapshot in this app rather than the live DUPR API.</p>
       </div>`;
     $("#pback").addEventListener("click", () => { $("#out").innerHTML = ""; $("#q").focus(); });
@@ -346,7 +343,7 @@ function renderProfile() {
     try { await navigator.clipboard.writeText(String(p.id)); copyBtn.textContent = "Copied"; setTimeout(() => copyBtn.textContent = "Copy", 1500); } catch (_) {}
   });
   $("#share").addEventListener("click", async () => {
-    const data = { title: "Rally Rating Lookup", text: `${p.name}: doubles ${p.doubles.rating}, singles ${p.singles.rating}`, url: location.href };
+    const data = { title: "East Bay Dupr Search", text: `${p.name}: doubles ${p.doubles.rating}, singles ${p.singles.rating}`, url: location.href };
     if (navigator.share) { try { await navigator.share(data); } catch (_) {} }
     else { try { await navigator.clipboard.writeText(`${data.text} ${data.url}`); } catch (_) {} }
   });

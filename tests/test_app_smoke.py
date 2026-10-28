@@ -80,7 +80,7 @@ class RunningApp(unittest.TestCase):
         status, body = self.get("/")
         self.assertEqual(status, 200)
         html = body.decode("utf-8")
-        self.assertIn("Rally Rating Lookup", html)
+        self.assertIn("East Bay Dupr Search", html)
         self.assertIn('id="pgrid"', html)
 
 
