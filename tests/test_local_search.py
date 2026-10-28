@@ -79,6 +79,26 @@ class LocalIndexTests(unittest.TestCase):
         names = [h["name"] for h in server.rank_local("bill", index=INDEX)]
         self.assertIn("William C.", names)
 
+    def test_suggest_mixes_lazy_tiers(self):
+        entries = [
+            {"n": "Walt D.", "r": 3.9, "d": "3.9 DUPR", "l": 1, "g": "G", "s": "member"},
+            {"n": "Wanda K.", "r": 4.1, "d": "4.1 DUPR", "l": 1, "g": "G", "s": "member"},
+            {"n": "Wayne P.", "r": 4.3, "d": "4.3 DUPR", "l": 1, "g": "G", "s": "member"},
+            {"n": "Will R.", "r": 4.0, "d": "4.0 DUPR", "l": 1, "g": "G", "s": "member"},
+            {"n": "Wim S.", "r": 3.8, "d": "3.8 DUPR", "l": 1, "g": "G", "s": "member"},
+            {"n": "Wyn T.", "r": 3.7, "d": "3.7 DUPR", "l": 1, "g": "G", "s": "member"},
+            {"n": "John Wu", "r": 4.9, "d": "4.9 DUPR", "l": 1, "g": "G", "s": "member"},
+            {"n": "Andrew B.", "r": 4.5, "d": "4.5 DUPR", "l": 1, "g": "G", "s": "member"},
+        ]
+        index = server.build_local_index(entries)
+        names = [h["name"] for h in server.suggest("w", limit=8, index=index)]
+        # Six names start with w, but the dropdown still reaches the
+        # word start tier (John Wu) and the contains tier (Andrew B.).
+        self.assertEqual(names[0], "Wayne P.")
+        self.assertEqual(names[5], "John Wu")
+        self.assertEqual(names[6], "Andrew B.")
+        self.assertLess(names.index("John Wu"), names.index("Andrew B."))
+
     def test_browse_filters_by_group_and_rating(self):
         hits, total = server.browse_players(group="Group A", index=INDEX, limit=50)
         self.assertEqual(total, 5)

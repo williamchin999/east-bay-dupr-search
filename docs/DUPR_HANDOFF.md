@@ -32,7 +32,23 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
-## Update, 2026-10-28 (latest): roles out, one rating slider, old profile style, search fixed
+## Update, 2026-10-28 (latest): autocomplete tiers, white dropdown, slider track, search result cards
+- suggest() now mixes the lazy tiers in the dropdown (up to five name
+  starts, then word starts, then contains, then nickname and typo
+  tiers, with backfill) so a single letter w shows the Williams and
+  Waynes first and still reaches names that only contain a w. Full
+  search keeps the pure tier order. 34 tests pass.
+- The suggestion dropdown is fixed white with dark text in both
+  colour schemes; it previously used the theme card colour, which is
+  near black under a dark OS theme.
+- The rating slider track outside the two thumbs is transparent; only
+  the filled segment between the thumbs shows.
+- Search results render as the same white player cards as the home
+  list (one shared playerCard builder, plus a liveCard for DUPR API
+  hits) under white section headings, instead of plain text rows
+  inside a card.
+
+## Update, 2026-10-28: roles out, one rating slider, old profile style, search fixed
 - The Role filter and the role labels on cards and the profile are
   removed. The filters column is now Group, DUPR Rating, Rating status
   and Sort.

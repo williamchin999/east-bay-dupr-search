@@ -253,6 +253,22 @@
   #out .profile{max-width:500px;margin-left:auto;margin-right:auto;padding:20px 20px 16px}
   #out .profile .avatar{width:60px;height:60px;font-size:21px}
   #out .profile .fmt .fbig{font-size:28px}
+
+  /* The suggestion dropdown is part of the search surface, so it stays
+     white in both colour schemes (it used the theme card colour, which
+     is near black under a dark OS theme). On the rating slider only
+     the filled segment between the two thumbs shows; the track to the
+     left and right of the thumbs is transparent. */
+  .suggest{background:#fff;color:#14181f;border-color:#e4e7ec}
+  .sug{color:#14181f}
+  .sug.sel{background:#eef4fd}
+  .suggest .rbadge{background:#eef4fd;border-color:#dbe4f0;color:#1d3461}
+  .dtrack{background:transparent}
+  .dualrange input[type=range]::-moz-range-progress{background:transparent}
+
+  .sech2{color:#fff;font-size:16.5px;font-weight:700;margin:16px 0 10px}
+  #out .sech2:first-child{margin-top:2px}
+  #out .pgrid{margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -621,23 +637,17 @@ function showResults(res, q) {
   }
   let html = "";
   if (local.length) {
-    html += `<div class="card"><h2>From your Pickleheads groups</h2>` +
-      local.map(p => `<button class="hit" data-local="${esc(p.name)}">
-        <span><strong>${esc(p.name)}</strong><br><span class="note">${(p.groups || []).map(esc).join(" · ")}</span></span>
-        <span class="r">${esc(p.display || "No rating")}</span>
-      </button>`).join("") + `</div>`;
+    html += `<h3 class="sech2">From your Pickleheads groups</h3><div class="pgrid">` +
+      local.map(playerCard).join("") + `</div>`;
   }
   if (res.hits.length) {
-    html += `<div class="card"><h2>${res.total} DUPR result${res.total === 1 ? "" : "s"}</h2>` +
-      res.hits.map(h => `<button class="hit" data-id="${esc(h.id || "")}">
-        <span><strong>${esc(h.name)}</strong><br><span class="note">${[h.location, h.id ? "DUPR id " + h.id : ""].filter(Boolean).map(esc).join(" · ")}</span></span>
-        <span class="r">Doubles ${esc(h.doubles.rating)}${h.doubles.provisional ? "*" : ""}<br>Singles ${esc(h.singles.rating)}${h.singles.provisional ? "*" : ""}</span>
-      </button>`).join("") +
-      `<p class="note">* provisional</p></div>`;
+    html += `<h3 class="sech2">${res.total} DUPR result${res.total === 1 ? "" : "s"}</h3><div class="pgrid">` +
+      res.hits.map(liveCard).join("") + `</div>` +
+      `<p class="note onblue">* provisional</p>`;
   }
   out.innerHTML = html;
-  out.querySelectorAll(".hit[data-id]").forEach(b => b.addEventListener("click", () => showPlayer(b.dataset.id)));
-  out.querySelectorAll(".hit[data-local]").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
+  out.querySelectorAll(".pcard[data-id]").forEach(b => b.addEventListener("click", () => showPlayer(b.dataset.id)));
+  out.querySelectorAll(".pcard[data-local]").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
 }
 
 async function go(q) {
@@ -657,11 +667,9 @@ async function go(q) {
   }
 }
 /* ---------------- Player grid: random 50, or Advanced filters ---------------- */
-function renderGrid(hits) {
-  const grid = $("#pgrid");
-  grid.innerHTML = hits.map(h => {
-    const gcount = (h.groups || []).length;
-    return `<button type="button" class="pcard" data-local="${esc(h.name)}">
+function playerCard(h) {
+  const gcount = (h.groups || []).length;
+  return `<button type="button" class="pcard" data-local="${esc(h.name)}">
       <span class="pava">${esc(initials(h.name))}</span>
       <span class="pmain">
         <span class="nm">${esc(h.name)}<span class="prating">${esc(h.display || "No rating shown")}</span></span>
@@ -670,7 +678,25 @@ function renderGrid(hits) {
       </span>
       <span class="pchev">›</span>
     </button>`;
-  }).join("");
+}
+
+function liveCard(h) {
+  const sub1 = [h.location, h.id ? "DUPR id " + h.id : ""].filter(Boolean).join(" · ");
+  const sub2 = `Doubles ${h.doubles.rating}${h.doubles.provisional ? "*" : ""} · Singles ${h.singles.rating}${h.singles.provisional ? "*" : ""}`;
+  return `<button type="button" class="pcard" data-id="${esc(h.id || "")}">
+      <span class="pava">${esc(initials(h.name))}</span>
+      <span class="pmain">
+        <span class="nm">${esc(h.name)}<span class="prating">${esc(h.doubles.rating)}</span></span>
+        <span class="sub">${esc(sub1)}</span>
+        <span class="sub">${esc(sub2)}</span>
+      </span>
+      <span class="pchev">›</span>
+    </button>`;
+}
+
+function renderGrid(hits) {
+  const grid = $("#pgrid");
+  grid.innerHTML = hits.map(playerCard).join("");
   grid.querySelectorAll(".pcard").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
 }
 

@@ -132,8 +132,12 @@ def _score_name(ql, qtokens, name):
     return 0
 
 
-def rank_local(query, index=None, limit=8):
-    """Best matching aggregated players from the local snapshot."""
+def _scored_local(query, index=None):
+    """Every matching player with its score, best first.
+
+    Order inside a score tier is best rating first, then name, the same
+    order rank_local has always used.
+    """
     index = LOCAL_INDEX if index is None else index
     ql = (query or "").strip().lower()
     if not ql:
@@ -147,7 +151,12 @@ def rank_local(query, index=None, limit=8):
     scored.sort(key=lambda x: (-x[0],
                                -(x[1]["bestRating"] if x[1]["bestRating"] is not None else -1),
                                x[1]["name"].lower()))
-    return [agg for _, agg in scored[:int(limit)]]
+    return scored
+
+
+def rank_local(query, index=None, limit=8):
+    """Best matching aggregated players from the local snapshot."""
+    return [agg for _, agg in _scored_local(query, index)[:int(limit)]]
 
 
 def local_payload(agg):
@@ -158,9 +167,34 @@ def local_payload(agg):
             "scrapedOn": LOCAL_SCRAPED_ON}
 
 
-def suggest(query, limit=8):
-    """Suggestion list for the search box, from the Pickleheads snapshot."""
-    return [local_payload(a) for a in rank_local(query, limit=limit)]
+def suggest(query, limit=8, index=None):
+    """Suggestion list for the search box, from the Pickleheads snapshot.
+
+    The dropdown mixes the lazy tiers instead of letting one tier flood
+    every slot: names starting with the query first (at most five),
+    then names with a word starting with it, then names that only
+    contain it, then the nickname and typo tiers. Leftover slots
+    backfill from the earlier tiers in order, so a letter like w shows
+    William and Wayne first and still reaches the names that merely
+    contain a w.
+    """
+    scored = _scored_local(query, index)
+    if not scored:
+        return []
+    buckets = ([a for s, a in scored if s >= 85],
+               [a for s, a in scored if s == 80],
+               [a for s, a in scored if 45 <= s <= 55],
+               [a for s, a in scored if 0 < s < 45])
+    picks, leftovers = [], []
+    for bucket, cap in zip(buckets, (5, 2, 2, None)):
+        take = bucket if cap is None else bucket[:cap]
+        picks.extend(take)
+        leftovers.extend(bucket[len(take):])
+    for agg in leftovers:
+        if len(picks) >= int(limit):
+            break
+        picks.append(agg)
+    return [local_payload(a) for a in picks[:int(limit)]]
 
 
 def random_local(count=50, index=None):
