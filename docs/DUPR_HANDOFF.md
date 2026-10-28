@@ -32,7 +32,17 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
-## Update, 2026-10-28 (latest): search grid, no auto entry, custom slider
+## Update, 2026-10-28 (latest): sidebar removed, grid and slider restored after a bad edit
+- The 4b07528 search edit replaced too wide a span of the page script
+  and silently deleted the card builders, the random loader, the
+  filter logic, the slider logic and the results observer; profiles
+  and the slider stopped working. All of it is restored verbatim, and
+  the smoke test now asserts those function names are present in the
+  served page so a repeat fails the suite loudly.
+- The left sidebar is removed at William's request; the layout is
+  two columns (players, filters).
+
+## Update, 2026-10-28: search grid, no auto entry, custom slider
 - Full search renders into the main profile grid (renderSearchResults)
   instead of a separate results pane, and /api/search now returns up
   to 500 local matches so the lazy tiers all show: for w that is 84

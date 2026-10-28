@@ -107,6 +107,12 @@ class RunningApp(unittest.TestCase):
         self.assertIn('id="fgroup"', html)
         self.assertIn('id="fratedSeg"', html)
         self.assertIn('id="rslider"', html)
+        self.assertNotIn('class="sidenav"', html)
+        for fn in ("function playerCard", "function liveCard",
+                   "function renderGrid", "function loadRandom",
+                   "function applyFilters", "function rsRender",
+                   "function renderSearchResults", "MutationObserver"):
+            self.assertIn(fn, html)
         self.assertIn('id="rsMin"', html)
         self.assertIn('id="rsMax"', html)
         self.assertIn('id="browseBody"', html)
