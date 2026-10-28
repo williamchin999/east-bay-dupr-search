@@ -45,6 +45,9 @@ rally_rating_lookup/
   tests/
     test_server.py           offline tests for the normalisation layer
     test_local_search.py     offline tests for the local index and ranking
+    test_app_smoke.py        boots the real app over HTTP and proves it
+                             loads its players (at least 100), serves 50
+                             random players, and finds William by search
 ```
 
 ## Run it in a terminal
@@ -80,6 +83,14 @@ curl "http://localhost:8000/api/suggest?q=will"
 ```
 
 `/api/mode` should answer `"mode": "local"` and report 1,338 local players.
+The server also prints a snapshot line at startup ("Pickleheads snapshot:
+1,338 players loaded from ..."). If the data file is missing or unreadable
+the server still starts, but it prints a WARNING naming the file and the
+error, the mode endpoint reports localPlayers 0 with the same error, and
+the page shows the warning instead of silently coming up empty. Search
+and the random list are empty in that state by design; fix the file
+(most often: pull the repo again so data/pickleheads_players.json is
+complete) and restart.
 
 ### Live mode with real DUPR data
 
@@ -205,8 +216,15 @@ pickleheads.com on 2026-10-27: the two groups on William's account
 each with the single rating Pickleheads displays on the member card.
 
 Ranking for suggestions is exact match, then name prefix, then per word
-prefix, then substring, then a loose subsequence match, with higher
-ratings first inside a tier. Endpoints: `GET /api/suggest?q=` for
+prefix, then substring, with higher ratings first inside a tier. So a
+single letter like W shows names starting with W first, then names with
+a word starting with W, then names that only contain a W somewhere.
+Below those sit the lazy tiers that power the auto correct behaviour: a
+nickname tier (Bill finds William, Mike finds Michael, Liz finds
+Elizabeth, in both directions), a letter subsequence tier, and a fuzzy
+tier that tolerates typos (Billiam finds William, Willaim finds
+William). Real Bills still outrank Williams for the search "bill":
+exact and prefix matches always beat the lazy tiers. Endpoints: `GET /api/suggest?q=` for
 suggestions, `GET /api/random?count=50` for the random home page list,
 and `GET /api/local/player?name=` for one player's aggregated
 local profile. The snapshot never updates itself, and its ratings are
@@ -220,8 +238,12 @@ scrape also lives outside the app as SQLite, JSON and CSV in
 python3 -m unittest discover -s tests -v
 ```
 
-18 offline tests cover the normalisation layer, the local index,
-aggregation and ranking. No network and no credentials needed.
+30 tests cover the normalisation layer, the local index, aggregation
+and ranking (including the single letter ordering, the nickname tier and
+typo tolerance), plus HTTP smoke tests that boot the real app and assert
+it loads at least 100 players, returns 50 random players, and finds
+William through both suggestions and full search. No network and no
+credentials needed.
 
 ## Still needs a real account to verify
 

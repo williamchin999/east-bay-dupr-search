@@ -343,14 +343,79 @@ def build_local_index(entries):
 
 
 def _load_local_index():
+    """Returns (index, scraped_on, error). The app still runs without the
+    snapshot file, but the error is kept and reported, never silent: an
+    empty index makes search and the random list look broken."""
     try:
         raw = json.loads(LOCAL_FILE.read_text())
-        return build_local_index(raw["entries"]), raw.get("scraped_on")
-    except Exception:  # noqa: BLE001 - the app must still run without the file
-        return {}, None
+        return build_local_index(raw["entries"]), raw.get("scraped_on"), None
+    except Exception as e:  # noqa: BLE001
+        return {}, None, f"{type(e).__name__}: {e}"
 
 
-LOCAL_INDEX, LOCAL_SCRAPED_ON = _load_local_index()
+LOCAL_INDEX, LOCAL_SCRAPED_ON, LOCAL_LOAD_ERROR = _load_local_index()
+
+
+# Common first name nicknames, both directions: searching a nickname
+# finds the full name and the other way round (Bill finds William,
+# Mike finds Michael, Liz finds Elizabeth). Part of the lazy matching
+# in _score_name, alongside the fuzzy typo tier.
+_NICKNAME_PAIRS = [
+    ("william", "bill"), ("william", "will"), ("william", "liam"),
+    ("william", "willie"), ("robert", "bob"), ("robert", "rob"),
+    ("richard", "rick"), ("richard", "dick"), ("richard", "rich"),
+    ("michael", "mike"), ("michael", "mick"), ("james", "jim"),
+    ("james", "jimmy"), ("james", "jamie"), ("joseph", "joe"),
+    ("joseph", "joey"), ("thomas", "tom"), ("thomas", "tommy"),
+    ("daniel", "dan"), ("daniel", "danny"), ("david", "dave"),
+    ("steven", "steve"), ("stephen", "steve"), ("christopher", "chris"),
+    ("christian", "chris"), ("nicholas", "nick"), ("anthony", "tony"),
+    ("andrew", "andy"), ("andrew", "drew"), ("matthew", "matt"),
+    ("benjamin", "ben"), ("samuel", "sam"), ("samantha", "sam"),
+    ("alexander", "alex"), ("alexandra", "alex"), ("joshua", "josh"),
+    ("zachary", "zach"), ("zachary", "zack"), ("gregory", "greg"),
+    ("jeffrey", "jeff"), ("jonathan", "jon"), ("jonathan", "jonathan"),
+    ("timothy", "tim"), ("edward", "ed"), ("edward", "ted"),
+    ("theodore", "ted"), ("theodore", "theo"), ("albert", "al"),
+    ("alan", "al"), ("raymond", "ray"), ("lawrence", "larry"),
+    ("gerald", "jerry"), ("ronald", "ron"), ("donald", "don"),
+    ("kenneth", "ken"), ("kenneth", "kenny"), ("frederick", "fred"),
+    ("patrick", "pat"), ("patricia", "pat"), ("patricia", "tricia"),
+    ("katherine", "kate"), ("katherine", "katie"), ("katherine", "kathy"),
+    ("elizabeth", "liz"), ("elizabeth", "beth"), ("elizabeth", "betty"),
+    ("margaret", "maggie"), ("margaret", "peggy"), ("margaret", "meg"),
+    ("susan", "sue"), ("susan", "susie"), ("jennifer", "jenny"),
+    ("jennifer", "jen"), ("jessica", "jess"), ("jessica", "jessie"),
+    ("rebecca", "becky"), ("victoria", "vicky"), ("victoria", "tori"),
+    ("danielle", "dani"), ("deborah", "deb"), ("kimberly", "kim"),
+    ("barbara", "barb"), ("barbara", "barbie"), ("cynthia", "cindy"),
+    ("charles", "chuck"), ("charles", "charlie"), ("charles", "chas"),
+    ("henry", "hank"), ("john", "jack"), ("john", "johnny"),
+    ("harry", "henry"), ("walter", "walt"), ("walter", "wally"),
+    ("arthur", "art"), ("albert", "bert"), ("herbert", "herb"),
+    ("francis", "frank"), ("franklin", "frank"), ("eugene", "gene"),
+    ("vincent", "vince"), ("vincent", "vinny"), ("leonard", "leo"),
+    ("leonard", "len"), ("bernard", "bernie"), ("raymond", "ray"),
+    ("stanley", "stan"), ("russell", "russ"), ("randall", "randy"),
+    ("douglas", "doug"), ("dennis", "denny"), ("terrence", "terry"),
+    ("lawrence", "larry"), ("gerald", "gerry"), ("jerome", "jerry"),
+    ("frederick", "freddie"), ("alfred", "fred"), ("alfred", "al"),
+    ("josiah", "josh"), ("jacob", "jake"), ("nathan", "nate"),
+    ("nathaniel", "nate"), ("nathaniel", "nathan"), ("jonathan", "nathan"),
+    ("gabriel", "gabe"), ("zachary", "zach"), ("isaac", "ike"),
+    ("samuel", "sammy"), ("cameron", "cam"), ("mitchell", "mitch"),
+    ("brandon", "brand"), ("justin", "just"), ("austin", "aust"),
+    ("victor", "vic"), ("marcus", "marc"), ("lucas", "luke"),
+    ("calvin", "cal"), ("clifford", "cliff"), ("chester", "chet"),
+    ("curtis", "curt"), ("dustin", "dusty"), ("phillip", "phil"),
+    ("philip", "phil"), ("stephen", "steve"), ("tobias", "toby"),
+    ("oliver", "ollie"), ("oscar", "ozzy"), ("frederick", "fred"),
+]
+ALIASES = {}
+for _a, _b in _NICKNAME_PAIRS:
+    if _a != _b:
+        ALIASES.setdefault(_a, set()).add(_b)
+        ALIASES.setdefault(_b, set()).add(_a)
 
 
 def _score_name(ql, qtokens, name):
@@ -367,11 +432,24 @@ def _score_name(ql, qtokens, name):
         return 55
     if qtokens and all(qt in nl for qt in qtokens):
         return 45
+    if qtokens and ntokens:
+        def _token_ok(qt):
+            return any(t.startswith(qt) or qt in t or t in ALIASES.get(qt, ())
+                       or qt in ALIASES.get(t, ()) for t in ntokens)
+        if all(_token_ok(qt) for qt in qtokens) and any(
+                any(t in ALIASES.get(qt, ()) or qt in ALIASES.get(t, ())
+                    for t in ntokens) for qt in qtokens):
+            return 40
     squished_q = ql.replace(" ", "")
     squished_n = nl.replace(" ", "").replace(".", "")
     it = iter(squished_n)
     if squished_q and all(ch in it for ch in squished_q):
         return 25
+    if qtokens and ntokens:
+        import difflib
+        if all(max(difflib.SequenceMatcher(None, qt, t).ratio() for t in ntokens) >= 0.8
+               for qt in qtokens):
+            return 18
     return 0
 
 
@@ -681,6 +759,8 @@ class H(BaseHTTPRequestHandler):
                     "ratingHistory": True,
                     "localPlayers": len(LOCAL_INDEX),
                     "localScrapedOn": LOCAL_SCRAPED_ON,
+                    "localFile": str(LOCAL_FILE),
+                    "localError": LOCAL_LOAD_ERROR,
                 })
             if parts[:2] == ["api", "search"] and len(parts) == 2:
                 q = (qs.get("q") or [""])[0].strip()
@@ -770,5 +850,11 @@ if __name__ == "__main__":
     label = {"partner": f"PARTNER LIVE -> {PARTNER_BASE}",
              "consumer": f"CONSUMER LIVE -> {CONSUMER_BASE}",
              "local": "LOCAL (Pickleheads snapshot)"}[MODE]
-    print(f"Mode: {label}  http://localhost:{PORT}  (listening on {HOST}:{PORT})")
+    print(f"Mode: {label}  http://localhost:{PORT}  (listening on {HOST}:{PORT})", flush=True)
+    if LOCAL_LOAD_ERROR:
+        print(f"WARNING: the Pickleheads snapshot did not load from {LOCAL_FILE}", flush=True)
+        print(f"  {LOCAL_LOAD_ERROR}", flush=True)
+        print("  Search and the random player list will be empty until that file is in place.", flush=True)
+    else:
+        print(f"Pickleheads snapshot: {len(LOCAL_INDEX):,} players loaded from {LOCAL_FILE}", flush=True)
     ThreadingHTTPServer((HOST, PORT), H).serve_forever()

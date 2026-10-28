@@ -32,6 +32,28 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
+## Update, 2026-10-28: loud data loading, lazy matching, smoke tests
+- William reported an empty search ("William" found nobody), an empty
+  random list and the no DUPR ids error on his machine. Cause: the
+  snapshot loader swallowed every exception and returned an empty
+  index, so a missing or unreadable data file looked exactly like that.
+  The loader now keeps the error: startup prints the loaded player
+  count or a WARNING naming the file and the error, /api/mode reports
+  localFile and localError, and the page warns when 0 players loaded.
+  His remaining step is to check that line after pulling; the file in
+  the repo is complete (1,338 players verified).
+- tests/test_app_smoke.py boots the real app over HTTP and asserts at
+  least 100 players load, /api/random returns 50 people, and William is
+  found by suggest and search. 30 tests pass in total.
+- Search order made explicit for single letters (starts with, then a
+  word starting with, then contains) with a regression test, and lazy
+  matching added: a nickname alias tier (Bill finds William, both
+  directions, about 120 pairs) and a fuzzy typo tier (Billiam and
+  Willaim both find William). Exact and prefix matches always outrank
+  the lazy tiers. Vector search was considered and rejected for 1,338
+  short names: it would need an embeddings model or API and is worse
+  at exact name spelling than the tiered matcher.
+
 ## Update, 2026-10-27 (latest): home page random 50, demo data removed
 - At William's direction the fictional demo dataset is gone from the
   server entirely (DEMO, DEMO_HISTORY, DEMO_RATING_HISTORY and

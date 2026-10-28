@@ -52,6 +52,33 @@ class LocalIndexTests(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertIsNone(hits[0]["bestRating"])
 
+    def test_single_letter_starts_with_first_then_contains(self):
+        entries = [
+            {"n": "Walt D.", "r": 3.9, "d": "3.9 DUPR", "l": 1, "g": "Group A", "s": "member"},
+            {"n": "John Wu", "r": 4.9, "d": "4.9 DUPR", "l": 1, "g": "Group A", "s": "member"},
+            {"n": "Andrew B.", "r": 4.5, "d": "4.5 DUPR", "l": 1, "g": "Group A", "s": "member"},
+            {"n": "Matthew R.", "r": 4.1, "d": "4.1 DUPR", "l": 1, "g": "Group A", "s": "member"},
+            {"n": "Bob S.", "r": 5.0, "d": "5.0 DUPR", "l": 1, "g": "Group A", "s": "member"},
+        ]
+        idx = server.build_local_index(entries)
+        names = [h["name"] for h in server.rank_local("w", index=idx, limit=10)]
+        # Starts with W first, then a word starting with W, then names that
+        # only contain a W somewhere. Bob S. has no W and never appears,
+        # even with the highest rating in the list.
+        self.assertEqual(names, ["Walt D.", "John Wu", "Andrew B.", "Matthew R."])
+
+    def test_rank_fuzzy_match_tolerates_a_typo(self):
+        hits = server.rank_local("willaim", index=INDEX)
+        self.assertEqual(hits[0]["name"], "William C.")
+
+    def test_lazy_match_billiam_finds_william(self):
+        hits = server.rank_local("billiam", index=INDEX)
+        self.assertEqual(hits[0]["name"], "William C.")
+
+    def test_nickname_bill_finds_william(self):
+        names = [h["name"] for h in server.rank_local("bill", index=INDEX)]
+        self.assertIn("William C.", names)
+
     def test_random_players_are_distinct_and_capped(self):
         hits = server.random_local(3, index=INDEX)
         self.assertEqual(len(hits), 3)
