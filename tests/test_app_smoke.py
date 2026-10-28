@@ -96,6 +96,9 @@ class RunningApp(unittest.TestCase):
         self.assertIn('id="fgroup"', html)
         self.assertIn('id="fratedSeg"', html)
         self.assertIn('id="fminR"', html)
+        self.assertIn('class="dualrange"', html)
+        self.assertIn('id="browseBody"', html)
+        self.assertNotIn('id="fsectionSeg"', html)
 
 
 if __name__ == "__main__":

@@ -199,7 +199,9 @@ player on the home page.
   Apply and Clear All: group, a DUPR Rating range on sliders, rating
   status and role as segmented pill controls, and sort order, served
   by `GET /api/browse` with the group choices coming from the snapshot
-  itself. The list starts as 50 random players, reshuffled on every
+  itself. The rating range is a single slider with two thumbs, profiles
+  open in the blue gradient panel, and search results replace only the
+  player list so the search box stays on screen. The list starts as 50 random players, reshuffled on every
   load or with the Shuffle button, each opening its snapshot profile
   as a white card. Everything is in normal flow, so nothing overlaps
   at any window width.

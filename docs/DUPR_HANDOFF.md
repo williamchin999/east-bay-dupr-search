@@ -32,7 +32,24 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
-## Update, 2026-10-28 (latest): page rebuilt to match the DUPR Search Players screen
+## Update, 2026-10-28 (latest): roles out, one rating slider, old profile style, search fixed
+- The Role filter and the role labels on cards and the profile are
+  removed. The filters column is now Group, DUPR Rating, Rating status
+  and Sort.
+- The two rating sliders became one slider with two thumbs on a single
+  track, a filled segment between them and a live readout; the thumbs
+  clamp so minimum never passes maximum.
+- The snapshot profile is back to the old style: the blue gradient
+  panel with the big rating block and group chips, same as the live
+  DUPR profile.
+- Search fix: in the dashboard rebuild the search form sat inside the
+  area the page hides when results open, so searching replaced the
+  whole page including the search box, and the layout grid class also
+  defeated the hidden flag. The results area now lives in the centre
+  column above the player list, and only the list hides when results
+  or a profile open; the search box, nav and filters stay on screen.
+
+## Update, 2026-10-28: page rebuilt to match the DUPR Search Players screen
 - William supplied a screenshot of the DUPR dashboard Search Players
   page and asked for the Advanced filter and the profiles to match it,
   and to commit when done. Built on his d98bc0a (body gradient, filter

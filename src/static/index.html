@@ -143,7 +143,7 @@
   .navitem.sel{background:rgba(255,255,255,.18);color:#fff}
   .navico{width:20px;text-align:center;font-size:16px;flex:none}
   .maincol{min-width:0}
-  .ptitle{font-size:27px;font-weight:800;color:#fff;margin:2px 0 16px}
+  .maincol>h2.ptitle{font-size:27px;font-weight:800;color:#fff;margin:2px 0 16px}
   .searchwrap{display:flex;align-items:center;gap:10px;max-width:none;margin:0}
   .searchwrap form{flex:1;max-width:none;margin:0}
   .searchwrap input{height:46px;padding:0 52px 0 20px;font-size:15.5px;box-shadow:0 2px 10px rgba(3,35,79,.25)}
@@ -193,7 +193,7 @@
   .seg2 button:hover{background:rgba(255,255,255,.18)}
   .seg2 button.sel:hover{background:rgba(255,255,255,.32)}
   /* Results, profiles and messages sit in white cards over the gradient. */
-  #out{max-width:880px;margin:0 auto}
+  #out{margin:0}
   .card{background:#fff;color:#14181f;border:0;border-radius:14px;box-shadow:0 2px 10px rgba(3,35,79,.2)}
   .card .note{color:#667085}
   .hit{color:#14181f}
@@ -218,6 +218,20 @@
     .filters{position:static;order:3}
     .topbar .mode{display:none}
   }
+
+  /* One slider with two thumbs for the rating range, the results area
+     living in the centre column, and the old gradient profile panel. */
+  #browseBody[hidden]{display:none}
+  .dualrange{position:relative;height:30px;margin-top:4px}
+  .dtrack{position:absolute;left:0;right:0;top:50%;height:5px;transform:translateY(-50%);border-radius:999px;background:rgba(255,255,255,.35)}
+  .dfill{position:absolute;top:50%;height:5px;transform:translateY(-50%);border-radius:999px;background:#fff;left:0;right:0}
+  .dualrange input[type=range]{position:absolute;left:0;top:0;width:100%;height:30px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none}
+  .dualrange input[type=range]::-webkit-slider-runnable-track{background:transparent;border:0}
+  .dualrange input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 5px rgba(3,35,79,.45);pointer-events:auto;cursor:pointer}
+  .dualrange input[type=range]::-moz-range-track{background:transparent;border:0}
+  .dualrange input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 5px rgba(3,35,79,.45);pointer-events:auto;cursor:pointer}
+  #fmaxR{z-index:4}
+  #fminR{z-index:3}
 </style>
 </head>
 <body>
@@ -244,8 +258,11 @@
         <button class="shufflebtn" id="shuffle" type="button">Shuffle</button>
       </div>
       <p class="hint">Start typing for instant suggestions from your Pickleheads groups, or press Enter to search.</p>
-      <div class="rhead"><h3 id="gridTitle">50 random players from your Pickleheads groups</h3><span class="fcount" id="fresult"></span></div>
-      <div class="pgrid" id="pgrid"><p class="note onblue">Loading players…</p></div>
+      <div id="out"></div>
+      <div id="browseBody">
+        <div class="rhead"><h3 id="gridTitle">50 random players from your Pickleheads groups</h3><span class="fcount" id="fresult"></span></div>
+        <div class="pgrid" id="pgrid"><p class="note onblue">Loading players…</p></div>
+      </div>
     </main>
     <aside class="filters" id="filters" aria-label="Advanced filters">
       <div class="fhead">
@@ -261,10 +278,12 @@
       </div>
       <div class="fsec">
         <div class="flabelrow"><span>DUPR Rating</span><span class="fval" id="frangeVal">2.0 to 8.0</span></div>
-        <label class="flab" for="fminR">Minimum</label>
-        <input id="fminR" type="range" min="2" max="8" step="0.25" value="2">
-        <label class="flab" for="fmaxR">Maximum</label>
-        <input id="fmaxR" type="range" min="2" max="8" step="0.25" value="8">
+        <div class="dualrange">
+          <div class="dtrack"></div>
+          <div class="dfill" id="dfill"></div>
+          <input id="fminR" type="range" min="2" max="8" step="0.25" value="2" aria-label="Minimum rating">
+          <input id="fmaxR" type="range" min="2" max="8" step="0.25" value="8" aria-label="Maximum rating">
+        </div>
         <div class="ticks"><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
       </div>
       <div class="fsec">
@@ -273,14 +292,6 @@
           <button type="button" data-v="all" class="sel">Anybody</button>
           <button type="button" data-v="rated">Rated</button>
           <button type="button" data-v="unrated">No rating</button>
-        </div>
-      </div>
-      <div class="fsec">
-        <span class="flab2">Role</span>
-        <div class="seg2" id="fsectionSeg" role="group" aria-label="Role in the group">
-          <button type="button" data-v="" class="sel">Everyone</button>
-          <button type="button" data-v="leader">Leaders</button>
-          <button type="button" data-v="member">Members</button>
         </div>
       </div>
       <div class="fsec">
@@ -293,7 +304,6 @@
       </div>
     </aside>
   </div>
-  <div id="out"></div>
   <p class="note">Independent tool. Not affiliated with or endorsed by DUPR. Player data shown here comes from your Pickleheads groups and, when live credentials are set, the DUPR API.</p>
 </div>
 <script>
@@ -389,21 +399,23 @@ async function showLocalPlayer(name) {
   try {
     const p = await getJson(`/api/local/player?name=${encodeURIComponent(name)}`);
     out.innerHTML = `
-      <div class="card prof">
-        <div class="profhead">
-          <button class="pback2" id="pback" aria-label="Back to search">‹</button>
-          <span class="profsub">Player Profile</span>
+      <div class="profile">
+        <div class="phead">
+          <button class="pback" id="pback" aria-label="Back to search">‹</button>
+          <span class="ptitle">Player Profile</span>
         </div>
-        <div class="profwho">
-          <span class="pava">${esc(initials(p.name))}</span>
+        <div class="pwho">
+          <div class="avatar init">${esc(initials(p.name))}</div>
           <div>
-            <h2 class="profname">${esc(p.name)}</h2>
-            <div class="profsub">${(p.sections || []).includes("leader") ? "Leader" : "Member"} · Pickleheads groups</div>
+            <h2 class="pname">${esc(p.name)}</h2>
+            <div class="psub">Pickleheads groups</div>
           </div>
         </div>
-        <div class="profbig">${esc(p.display || "NR")} <small>rating as shown on Pickleheads</small></div>
-        <div>${(p.groups || []).map(g => `<span class="gchip">${esc(g)}</span>`).join("")}</div>
-        <p class="profnote">Rating as displayed on Pickleheads on ${esc(p.scrapedOn || "")}. Pickleheads shows one rating per member, so it is not split into doubles and singles, and it comes from the static snapshot in this app rather than the live DUPR API.</p>
+        <div class="fmtrow" style="grid-template-columns:1fr">
+          <div class="fmt sel"><span class="fbig">${esc(p.display || "NR")}</span></div>
+        </div>
+        <div style="margin-top:16px">${(p.groups || []).map(g => `<span class="groupchip">${esc(g)}</span>`).join("")}</div>
+        <p class="pnote" style="margin-top:12px">Rating as displayed on Pickleheads on ${esc(p.scrapedOn || "")}. Pickleheads shows one rating per member, so it is not split into doubles and singles, and it comes from the static snapshot in this app rather than the live DUPR API.</p>
       </div>`;
     $("#pback").addEventListener("click", () => { $("#out").innerHTML = ""; $("#q").focus(); });
   } catch (e) {
@@ -627,14 +639,13 @@ async function go(q) {
 function renderGrid(hits) {
   const grid = $("#pgrid");
   grid.innerHTML = hits.map(h => {
-    const role = (h.sections || []).includes("leader") ? "Leader" : "Member";
     const gcount = (h.groups || []).length;
     return `<button type="button" class="pcard" data-local="${esc(h.name)}">
       <span class="pava">${esc(initials(h.name))}</span>
       <span class="pmain">
         <span class="nm">${esc(h.name)}<span class="prating">${esc(h.display || "No rating shown")}</span></span>
         <span class="sub">${(h.groups || []).map(esc).join(" · ")}</span>
-        <span class="sub">${role} · ${gcount} group${gcount === 1 ? "" : "s"}</span>
+        <span class="sub">${gcount} group${gcount === 1 ? "" : "s"} on Pickleheads</span>
       </span>
       <span class="pchev">›</span>
     </button>`;
@@ -661,8 +672,8 @@ async function loadRandom() {
 $("#shuffle").addEventListener("click", loadRandom);
 loadRandom();
 
-/* Segmented pill controls (Rating status, Role) keep their value here. */
-const segState = { rated: "all", section: "" };
+/* The Rating status segmented control keeps its value here. */
+const segState = { rated: "all" };
 
 function wireSeg(id, key) {
   const el = $(id);
@@ -673,38 +684,44 @@ function wireSeg(id, key) {
   }));
 }
 wireSeg("#fratedSeg", "rated");
-wireSeg("#fsectionSeg", "section");
 
 function resetSeg(id, key, value) {
   segState[key] = value;
   $(id).querySelectorAll("button").forEach(x => x.classList.toggle("sel", x.dataset.v === value));
 }
 
-function rangeLabel() {
-  const lo = Number($("#fminR").value), hi = Number($("#fmaxR").value);
+function syncRange(changed) {
+  let lo = Number($("#fminR").value), hi = Number($("#fmaxR").value);
+  if (lo > hi) {
+    if (changed === "min") { lo = hi; $("#fminR").value = lo; }
+    else { hi = lo; $("#fmaxR").value = hi; }
+  }
   $("#frangeVal").textContent = `${lo.toFixed(1)} to ${hi.toFixed(1)}`;
+  const fill = $("#dfill");
+  fill.style.left = `${(lo - 2) / 6 * 100}%`;
+  fill.style.right = `${100 - (hi - 2) / 6 * 100}%`;
+  $("#fminR").style.zIndex = lo > 7 ? 5 : 3;
 }
-$("#fminR").addEventListener("input", rangeLabel);
-$("#fmaxR").addEventListener("input", rangeLabel);
-rangeLabel();
+$("#fminR").addEventListener("input", () => syncRange("min"));
+$("#fmaxR").addEventListener("input", () => syncRange("max"));
+syncRange();
 
 function readFilters() {
   const lo = Number($("#fminR").value), hi = Number($("#fmaxR").value);
   return { group: $("#fgroup").value,
            min: lo > 2 ? String(lo) : "", max: hi < 8 ? String(hi) : "",
-           rated: segState.rated, section: segState.section, sort: $("#fsort").value };
+           rated: segState.rated, sort: $("#fsort").value };
 }
 
 async function applyFilters() {
   const f = readFilters();
-  const n = [f.group, f.min, f.max, f.section].filter(v => v !== "").length
+  const n = [f.group, f.min, f.max].filter(v => v !== "").length
           + (f.rated !== "all" ? 1 : 0) + (f.sort !== "rating_desc" ? 1 : 0);
   $("#ftitle").textContent = n ? `Filters (${n})` : "Filters";
   const params = new URLSearchParams({ limit: "50", sort: f.sort, rated: f.rated });
   if (f.group) params.set("group", f.group);
   if (f.min) params.set("min", f.min);
   if (f.max) params.set("max", f.max);
-  if (f.section) params.set("section", f.section);
   const grid = $("#pgrid");
   grid.innerHTML = '<p class="note onblue">Loading players…</p>';
   try {
@@ -726,9 +743,8 @@ async function applyFilters() {
 
 function clearFilters() {
   $("#fgroup").value = "";
-  $("#fminR").value = "2"; $("#fmaxR").value = "8"; rangeLabel();
+  $("#fminR").value = "2"; $("#fmaxR").value = "8"; syncRange();
   resetSeg("#fratedSeg", "rated", "all");
-  resetSeg("#fsectionSeg", "section", "");
   $("#fsort").value = "rating_desc";
   $("#ftitle").textContent = "Filters";
   loadRandom();
@@ -745,7 +761,7 @@ $("#fclear").addEventListener("click", clearFilters);
 $("#navFilters").addEventListener("click", toggleFilters);
 $("#navHome").addEventListener("click", () => { $("#out").innerHTML = ""; window.scrollTo({ top: 0, behavior: "smooth" }); $("#q").focus(); });
 $("#navPlayers").addEventListener("click", () => { $("#out").innerHTML = ""; $("#pgrid").scrollIntoView({ behavior: "smooth", block: "start" }); });
-new MutationObserver(() => { $("#random").hidden = $("#out").innerHTML.trim() !== ""; })
+new MutationObserver(() => { $("#browseBody").hidden = $("#out").innerHTML.trim() !== ""; })
   .observe($("#out"), {childList: true, subtree: true, characterData: true});
 
 $("#f").addEventListener("submit", e => { e.preventDefault(); hideSuggest(); const v = $("#q").value.trim(); if (v) go(v); });
