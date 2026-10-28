@@ -104,7 +104,7 @@ class MatchShapes(unittest.TestCase):
 class Utilities(unittest.TestCase):
     def test_mode_without_credentials_is_local(self):
         # No credentials in the test environment: the Pickleheads snapshot
-        # is the data source, never fictional demo players.
+        # is the data source; there is no fictional sample data.
         self.assertEqual(server.MODE, "local")
         self.assertFalse(server.LIVE)
 

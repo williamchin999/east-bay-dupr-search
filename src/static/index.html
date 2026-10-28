@@ -107,7 +107,7 @@
     <div class="pgrid" id="pgrid"><p class="note">Loading players…</p></div>
   </section>
   <div id="out"></div>
-  <p class="note">Independent tool. Not affiliated with or endorsed by DUPR. Ratings and reliability come from the DUPR API and belong to DUPR.</p>
+  <p class="note">Independent tool. Not affiliated with or endorsed by DUPR. Player data shown here comes from your Pickleheads groups and, when live credentials are set, the DUPR API.</p>
 </div>
 <script>
 const $ = s => document.querySelector(s);
@@ -145,8 +145,8 @@ function renderSuggest(q) {
   const s = $("#suggest");
   if (!sugItems.length) { hideSuggest(); return; }
   s.innerHTML = sugItems.map((it, i) => {
-    const sub = it.source === "demo" ? "Demo player" : (it.groups || []).join(" · ");
-    const badge = it.display ? esc(it.display) : (it.source === "demo" ? "Demo" : "No rating");
+    const sub = (it.groups || []).join(" · ");
+    const badge = it.display ? esc(it.display) : "No rating";
     return `<button type="button" class="sug${i === sugSel ? " sel" : ""}" data-i="${i}">
       <span><span class="nm">${hiName(it.name, q)}</span><br><span class="sub">${esc(sub)}</span></span>
       <span class="rbadge">${badge}</span></button>`;
@@ -170,8 +170,7 @@ function pickSug(i) {
   if (!it) return;
   hideSuggest();
   $("#q").value = it.name;
-  if (it.source === "pickleheads") showLocalPlayer(it.name);
-  else if (it.source === "demo") showPlayer(it.id);
+  showLocalPlayer(it.name);
 }
 
 $("#q").addEventListener("input", e => {

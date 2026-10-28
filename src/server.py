@@ -583,7 +583,7 @@ def normalise_match(m, target_id=None):
         if not isinstance(t, dict):
             continue
         names, games = [], []
-        if "players" in t:  # legacy and demo shape
+        if "players" in t:  # legacy shape
             names = [n for n in (_player_name(p) for p in t.get("players", [])) if n]
             games = [t[k] for k in ("game1", "game2", "game3") if t.get(k) is not None]
             if not games and t.get("score") is not None:
