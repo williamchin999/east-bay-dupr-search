@@ -219,19 +219,6 @@
     .topbar .mode{display:none}
   }
 
-  /* One slider with two thumbs for the rating range, the results area
-     living in the centre column, and the old gradient profile panel. */
-  #browseBody[hidden]{display:none}
-  .dualrange{position:relative;height:30px;margin-top:4px}
-  .dtrack{position:absolute;left:0;right:0;top:50%;height:5px;transform:translateY(-50%);border-radius:999px;background:rgba(255,255,255,.35)}
-  .dfill{position:absolute;top:50%;height:5px;transform:translateY(-50%);border-radius:999px;background:#fff;left:0;right:0}
-  .dualrange input[type=range]{position:absolute;left:0;top:0;width:100%;height:30px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;pointer-events:none}
-  .dualrange input[type=range]::-webkit-slider-runnable-track{background:transparent;border:0}
-  .dualrange input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 5px rgba(3,35,79,.45);pointer-events:auto;cursor:pointer}
-  .dualrange input[type=range]::-moz-range-track{background:transparent;border:0}
-  .dualrange input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 5px rgba(3,35,79,.45);pointer-events:auto;cursor:pointer}
-  #fmaxR{z-index:4}
-  #fminR{z-index:3}
 
   /* Match the DUPR text weights and colours from the Search Players
      screen: only filter headings and labels are bold, control values
@@ -264,11 +251,19 @@
   .sug.sel{background:#eef4fd}
   .suggest .rbadge{background:#eef4fd;border-color:#dbe4f0;color:#1d3461}
   .dtrack{background:transparent}
-  .dualrange input[type=range]::-moz-range-progress{background:transparent}
 
   .sech2{color:#fff;font-size:16.5px;font-weight:700;margin:16px 0 10px}
   #out .sech2:first-child{margin-top:2px}
   #out .pgrid{margin-bottom:14px}
+
+  /* Rating slider as a custom control: one filled segment and two
+     round thumbs drawn as plain divs, so there is no native range
+     track to leak out on either side of the thumbs. */
+  .rslider{position:relative;height:26px;margin-top:4px;cursor:pointer}
+  .rsfill{position:absolute;top:50%;transform:translateY(-50%);height:5px;border-radius:999px;background:#fff;pointer-events:none}
+  .rsthumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(3,35,79,.45);cursor:grab;touch-action:none;z-index:2}
+  .rsthumb:active{cursor:grabbing}
+  .rsthumb:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -315,11 +310,10 @@
       </div>
       <div class="fsec">
         <div class="flabelrow"><span>DUPR Rating</span><span class="fval" id="frangeVal">2.0 to 8.0</span></div>
-        <div class="dualrange">
-          <div class="dtrack"></div>
-          <div class="dfill" id="dfill"></div>
-          <input id="fminR" type="range" min="2" max="8" step="0.25" value="2" aria-label="Minimum rating">
-          <input id="fmaxR" type="range" min="2" max="8" step="0.25" value="8" aria-label="Maximum rating">
+        <div class="rslider" id="rslider">
+          <div class="rsfill" id="rsfill"></div>
+          <div class="rsthumb" id="rsMin" role="slider" tabindex="0" aria-label="Minimum rating" aria-valuemin="2" aria-valuemax="8" aria-valuenow="2"></div>
+          <div class="rsthumb" id="rsMax" role="slider" tabindex="0" aria-label="Maximum rating" aria-valuemin="2" aria-valuemax="8" aria-valuenow="8"></div>
         </div>
         <div class="ticks"><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
       </div>
@@ -396,7 +390,7 @@ async function fetchSuggest(q) {
   try {
     const res = await getJson(`/api/suggest?q=${encodeURIComponent(q)}&limit=8`);
     if (seq !== sugSeq) return;
-    sugItems = res.hits || []; sugSel = sugItems.length ? 0 : -1;
+    sugItems = res.hits || []; sugSel = -1;
     renderSuggest(q);
   } catch (_) { hideSuggest(); }
 }
@@ -421,7 +415,7 @@ $("#q").addEventListener("keydown", e => {
     e.preventDefault();
     const n = sugItems.length;
     if (!n) return;
-    sugSel = e.key === "ArrowDown" ? (sugSel + 1) % n : (sugSel - 1 + n) % n;
+    sugSel = e.key === "ArrowDown" ? (sugSel + 1) % n : (sugSel <= 0 ? n - 1 : sugSel - 1);
     renderSuggest($("#q").value.trim());
   } else if (e.key === "Enter" && sugSel >= 0) {
     e.preventDefault(); pickSug(sugSel);
@@ -628,188 +622,41 @@ async function showPlayer(id) {
   }
 }
 
-function showResults(res, q) {
-  const out = $("#out");
+function renderSearchResults(res, q) {
   const local = res.local || [];
-  if (!res.hits.length && !local.length) {
-    out.innerHTML = `<div class="card err">No players matched “${esc(q)}”. Try a DUPR id instead.</div>`;
-    return;
-  }
-  let html = "";
-  if (local.length) {
-    html += `<h3 class="sech2">From your Pickleheads groups</h3><div class="pgrid">` +
-      local.map(playerCard).join("") + `</div>`;
-  }
-  if (res.hits.length) {
-    html += `<h3 class="sech2">${res.total} DUPR result${res.total === 1 ? "" : "s"}</h3><div class="pgrid">` +
-      res.hits.map(liveCard).join("") + `</div>` +
-      `<p class="note onblue">* provisional</p>`;
-  }
-  out.innerHTML = html;
-  out.querySelectorAll(".pcard[data-id]").forEach(b => b.addEventListener("click", () => showPlayer(b.dataset.id)));
-  out.querySelectorAll(".pcard[data-local]").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
+  const live = res.hits || [];
+  $("#out").innerHTML = "";
+  $("#gridTitle").textContent = `Search results for "${q}"`;
+  const total = local.length + live.length;
+  $("#fresult").textContent = `${total} player${total === 1 ? "" : "s"} found`;
+  $("#shuffle").hidden = false;
+  const grid = $("#pgrid");
+  grid.innerHTML = local.map(playerCard).join("") + live.map(liveCard).join("") +
+    (live.length ? `<p class="note onblue">* provisional (DUPR results)</p>` : "");
+  grid.querySelectorAll(".pcard[data-local]").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
+  grid.querySelectorAll(".pcard[data-id]").forEach(b => b.addEventListener("click", () => showPlayer(b.dataset.id)));
 }
 
 async function go(q) {
-  const out = $("#out");
-  out.innerHTML = '<div class="card note">Searching…</div>';
-  try {
-    const res = await getJson(`/api/search?q=${encodeURIComponent(q)}&limit=25`);
-    const hasLocal = (res.local || []).length > 0;
-    const exact = res.hits.filter(h => String(h.id || "").toLowerCase() === q.toLowerCase());
-    if (exact.length === 1 && !hasLocal) return showPlayer(exact[0].id);
-    if (res.hits.length === 1 && !hasLocal) return showPlayer(res.hits[0].id);
-    if (res.hits.length || hasLocal) return showResults(res, q);
-    return showPlayer(q);
-  } catch (e) {
-    try { return await showPlayer(q); }
-    catch (_) { out.innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
-  }
-}
-/* ---------------- Player grid: random 50, or Advanced filters ---------------- */
-function playerCard(h) {
-  const gcount = (h.groups || []).length;
-  return `<button type="button" class="pcard" data-local="${esc(h.name)}">
-      <span class="pava">${esc(initials(h.name))}</span>
-      <span class="pmain">
-        <span class="nm">${esc(h.name)}<span class="prating">${esc(h.display || "No rating shown")}</span></span>
-        <span class="sub">${(h.groups || []).map(esc).join(" · ")}</span>
-        <span class="sub">${gcount} group${gcount === 1 ? "" : "s"} on Pickleheads</span>
-      </span>
-      <span class="pchev">›</span>
-    </button>`;
-}
-
-function liveCard(h) {
-  const sub1 = [h.location, h.id ? "DUPR id " + h.id : ""].filter(Boolean).join(" · ");
-  const sub2 = `Doubles ${h.doubles.rating}${h.doubles.provisional ? "*" : ""} · Singles ${h.singles.rating}${h.singles.provisional ? "*" : ""}`;
-  return `<button type="button" class="pcard" data-id="${esc(h.id || "")}">
-      <span class="pava">${esc(initials(h.name))}</span>
-      <span class="pmain">
-        <span class="nm">${esc(h.name)}<span class="prating">${esc(h.doubles.rating)}</span></span>
-        <span class="sub">${esc(sub1)}</span>
-        <span class="sub">${esc(sub2)}</span>
-      </span>
-      <span class="pchev">›</span>
-    </button>`;
-}
-
-function renderGrid(hits) {
-  const grid = $("#pgrid");
-  grid.innerHTML = hits.map(playerCard).join("");
-  grid.querySelectorAll(".pcard").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
-}
-
-async function loadRandom() {
-  const grid = $("#pgrid");
-  $("#gridTitle").textContent = "50 random players from your Pickleheads groups";
-  $("#shuffle").hidden = false;
+  $("#out").innerHTML = "";
+  $("#gridTitle").textContent = `Searching for "${q}"…`;
   $("#fresult").textContent = "";
   try {
-    const d = await getJson("/api/random?count=50");
-    if (!d.hits.length) {
-      grid.innerHTML = `<p class="err">No players loaded. The server could not read the Pickleheads snapshot file, so search and this list are empty. Check the line the server printed at startup; it names the file it expected and what went wrong.</p>`;
-      return;
-    }
-    renderGrid(d.hits);
+    const res = await getJson(`/api/search?q=${encodeURIComponent(q)}&limit=25`);
+    const local = res.local || [];
+    const live = res.hits || [];
+    const exact = live.filter(h => String(h.id || "").toLowerCase() === q.toLowerCase());
+    if (exact.length === 1 && !local.length) return showPlayer(exact[0].id);
+    if (live.length === 1 && !local.length) return showPlayer(live[0].id);
+    if (local.length || live.length) return renderSearchResults(res, q);
+    if (!q.includes(" ")) return showPlayer(q);
+    $("#gridTitle").textContent = "Search Players";
+    $("#pgrid").innerHTML = `<p class="note onblue">No players matched "${esc(q)}". Try a different spelling, or a nickname like Bill for William.</p>`;
   } catch (e) {
-    grid.innerHTML = `<p class="err">${esc(e.message || e)}</p>`;
+    try { return await showPlayer(q); }
+    catch (_) { $("#out").innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   }
 }
-$("#shuffle").addEventListener("click", loadRandom);
-loadRandom();
-
-/* The Rating status segmented control keeps its value here. */
-const segState = { rated: "all" };
-
-function wireSeg(id, key) {
-  const el = $(id);
-  el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    el.querySelectorAll("button").forEach(x => x.classList.remove("sel"));
-    b.classList.add("sel");
-    segState[key] = b.dataset.v;
-  }));
-}
-wireSeg("#fratedSeg", "rated");
-
-function resetSeg(id, key, value) {
-  segState[key] = value;
-  $(id).querySelectorAll("button").forEach(x => x.classList.toggle("sel", x.dataset.v === value));
-}
-
-function syncRange(changed) {
-  let lo = Number($("#fminR").value), hi = Number($("#fmaxR").value);
-  if (lo > hi) {
-    if (changed === "min") { lo = hi; $("#fminR").value = lo; }
-    else { hi = lo; $("#fmaxR").value = hi; }
-  }
-  $("#frangeVal").textContent = `${lo.toFixed(1)} to ${hi.toFixed(1)}`;
-  const fill = $("#dfill");
-  fill.style.left = `${(lo - 2) / 6 * 100}%`;
-  fill.style.right = `${100 - (hi - 2) / 6 * 100}%`;
-  $("#fminR").style.zIndex = lo > 7 ? 5 : 3;
-}
-$("#fminR").addEventListener("input", () => syncRange("min"));
-$("#fmaxR").addEventListener("input", () => syncRange("max"));
-syncRange();
-
-function readFilters() {
-  const lo = Number($("#fminR").value), hi = Number($("#fmaxR").value);
-  return { group: $("#fgroup").value,
-           min: lo > 2 ? String(lo) : "", max: hi < 8 ? String(hi) : "",
-           rated: segState.rated, sort: $("#fsort").value };
-}
-
-async function applyFilters() {
-  const f = readFilters();
-  const n = [f.group, f.min, f.max].filter(v => v !== "").length
-          + (f.rated !== "all" ? 1 : 0) + (f.sort !== "rating_desc" ? 1 : 0);
-  $("#ftitle").textContent = n ? `Filters (${n})` : "Filters";
-  const params = new URLSearchParams({ limit: "50", sort: f.sort, rated: f.rated });
-  if (f.group) params.set("group", f.group);
-  if (f.min) params.set("min", f.min);
-  if (f.max) params.set("max", f.max);
-  const grid = $("#pgrid");
-  grid.innerHTML = '<p class="note onblue">Loading players…</p>';
-  try {
-    const d = await getJson(`/api/browse?${params}`);
-    $("#gridTitle").textContent = "Players matching your filters";
-    $("#shuffle").hidden = true;
-    $("#fresult").textContent = d.total
-      ? `Showing ${d.hits.length} of ${Number(d.total).toLocaleString()} matching players`
-      : "No players match those filters";
-    if (!d.hits.length) {
-      grid.innerHTML = '<p class="note onblue">No players match those filters. Loosen the rating range or clear a filter.</p>';
-      return;
-    }
-    renderGrid(d.hits);
-  } catch (e) {
-    grid.innerHTML = `<p class="err">${esc(e.message || e)}</p>`;
-  }
-}
-
-function clearFilters() {
-  $("#fgroup").value = "";
-  $("#fminR").value = "2"; $("#fmaxR").value = "8"; syncRange();
-  resetSeg("#fratedSeg", "rated", "all");
-  $("#fsort").value = "rating_desc";
-  $("#ftitle").textContent = "Filters";
-  loadRandom();
-}
-
-function toggleFilters() {
-  const col = $("#filters");
-  col.hidden = !col.hidden;
-  $("#ftoggle").setAttribute("aria-expanded", String(!col.hidden));
-}
-$("#ftoggle").addEventListener("click", toggleFilters);
-$("#fapply").addEventListener("click", applyFilters);
-$("#fclear").addEventListener("click", clearFilters);
-$("#navFilters").addEventListener("click", toggleFilters);
-$("#navHome").addEventListener("click", () => { $("#out").innerHTML = ""; window.scrollTo({ top: 0, behavior: "smooth" }); $("#q").focus(); });
-$("#navPlayers").addEventListener("click", () => { $("#out").innerHTML = ""; $("#pgrid").scrollIntoView({ behavior: "smooth", block: "start" }); });
-new MutationObserver(() => { $("#browseBody").hidden = $("#out").innerHTML.trim() !== ""; })
-  .observe($("#out"), {childList: true, subtree: true, characterData: true});
 
 $("#f").addEventListener("submit", e => { e.preventDefault(); hideSuggest(); const v = $("#q").value.trim(); if (v) go(v); });
 </script>

@@ -76,6 +76,17 @@ class RunningApp(unittest.TestCase):
         names = [h["name"] for h in data["local"]]
         self.assertIn("William C.", names)
 
+    def test_search_returns_all_lazy_tiers(self):
+        status, data = self.get_json("/api/search?q=w")
+        self.assertEqual(status, 200)
+        names = [h["name"] for h in data["local"]]
+        self.assertGreaterEqual(len(names), 80)
+        self.assertTrue(names[0].lower().startswith("w"))
+        self.assertTrue(any("drew" in n.lower() for n in names))
+        status, data = self.get_json("/api/search?q=billiam")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["local"][0]["name"], "William C.")
+
     def test_browse_endpoint_filters_the_snapshot(self):
         status, data = self.get_json("/api/browse?min=4.5&limit=50")
         self.assertEqual(status, 200)
@@ -95,8 +106,9 @@ class RunningApp(unittest.TestCase):
         self.assertIn('id="filters"', html)
         self.assertIn('id="fgroup"', html)
         self.assertIn('id="fratedSeg"', html)
-        self.assertIn('id="fminR"', html)
-        self.assertIn('class="dualrange"', html)
+        self.assertIn('id="rslider"', html)
+        self.assertIn('id="rsMin"', html)
+        self.assertIn('id="rsMax"', html)
         self.assertIn('id="browseBody"', html)
         self.assertNotIn('id="fsectionSeg"', html)
 

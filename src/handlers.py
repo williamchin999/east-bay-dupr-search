@@ -58,7 +58,8 @@ class H(BaseHTTPRequestHandler):
                     total, off, lim = res["total"], res["offset"], res["limit"]
                 else:
                     hits, total, off, lim = [], 0, offset, limit
-                local = [local_payload(a) for a in rank_local(q, limit=limit)]
+                local = [local_payload(a)
+                         for a in rank_local(q, limit=max(limit, 500))]
                 return self._json(200, {"hits": hits, "total": total,
                                         "offset": off, "limit": lim,
                                         "local": local})

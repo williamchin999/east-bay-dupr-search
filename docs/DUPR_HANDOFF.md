@@ -32,7 +32,22 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
-## Update, 2026-10-28 (latest): autocomplete tiers, white dropdown, slider track, search result cards
+## Update, 2026-10-28 (latest): search grid, no auto entry, custom slider
+- Full search renders into the main profile grid (renderSearchResults)
+  instead of a separate results pane, and /api/search now returns up
+  to 500 local matches so the lazy tiers all show: for w that is 84
+  players, names starting with w first, then word starts, then names
+  containing w, then nickname and similarity matches (billiam finds
+  William C. first). Typing a DUPR id still opens that profile.
+- Enter no longer auto opens the first suggestion: suggestions start
+  unselected (sugSel -1) and Enter only opens a profile after the
+  user arrows onto a row; otherwise Enter runs the search.
+- The rating slider was rebuilt as a custom control (div track fill
+  plus two draggable thumb divs with pointer and keyboard support,
+  state in rsLo and rsHi). The two overlaid native range inputs are
+  gone, so no native track can show beside the thumbs. 35 tests pass.
+
+## Update, 2026-10-28: autocomplete tiers, white dropdown, slider track, search result cards
 - suggest() now mixes the lazy tiers in the dropdown (up to five name
   starts, then word starts, then contains, then nickname and typo
   tiers, with backfill) so a single letter w shows the Williams and
