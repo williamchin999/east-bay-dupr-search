@@ -8,7 +8,7 @@
   :root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#667085;--line:#e4e7ec;--acc:#0082f3;--warn:#b45309;--warnbg:#fef3c7;--win:#15803d;--loss:#b91c1c;--sing:#00a3e0}
   @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#eef1f5;--mute:#98a2b3;--line:#272d38;--acc:#2f85ff;--warn:#fbbf24;--warnbg:#3a2e0b;--win:#4ade80;--loss:#f87171;--sing:#00a3e0}}
   *{box-sizing:border-box}
-  body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(165deg,#0082f3 0%,#0056b3 45%,#003d80 100%);color:var(--ink);min-height:100vh}
   .wrap{max-width:880px;margin:0 auto;padding:20px 16px 60px}
   header.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;gap:10px;flex-wrap:wrap}
   h1{font-size:20px;margin:0}
@@ -98,6 +98,7 @@
      a full width control of the same height, fields wrap into columns,
      and no control is absolutely positioned, so nothing can overlap. */
   .fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  .ftoggle svg{stroke:var(--acc);margin-right:6px}
   .ftoggle{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;font:inherit}
   .ftoggle:hover{border-color:var(--acc)}
   .ftoggle .cnt{background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
@@ -119,22 +120,27 @@
   .pcard:hover{border-color:var(--acc)}
   .pcard .nm{font-weight:700}
   .pcard .sub{color:var(--mute);font-size:12px}
+  #random{position:relative}
+  #fpanel{position:absolute;right:0;top:44px;width:340px;max-width:90vw;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.15);z-index:20}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <section class="hero">
     <header class="top"><h1>East Bay Dupr Search</h1><span class="mode" id="mode"></span></header>
-    <form id="f">
-      <input id="q" placeholder="Search a player name" autocomplete="off">
-      <button aria-label="Search">🔍</button>
-      <div class="suggest" id="suggest" hidden></div>
-    </form>
+    <div class="searchwrap">
+      <form id="f">
+        <input id="q" placeholder="Search a player name" autocomplete="off">
+        <button aria-label="Search">🔍</button>
+        <div class="suggest" id="suggest" hidden></div>
+      </form>
+      <button class="ftoggle" id="ftoggle" type="button" aria-expanded="false" aria-controls="fpanel" title="Advanced filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg></button>
+    </div>
   </section>
   <p class="hint">Start typing for instant suggestions from your Pickleheads groups, or press Enter to search.</p>
   <section id="random">
     <div class="fbar">
-      <button class="ftoggle" id="ftoggle" type="button" aria-expanded="false" aria-controls="fpanel">Advanced filters<span class="cnt" id="fcnt" hidden>0</span></button>
       <span class="note">Filter the player list by group, rating and role.</span>
     </div>
     <div class="fpanel" id="fpanel" hidden>
