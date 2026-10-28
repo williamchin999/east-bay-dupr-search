@@ -192,9 +192,14 @@ player on the home page.
   over time chart with a Week and Month toggle, match history, and a raw
   response viewer. In local mode a player page is the snapshot profile:
   their rating in each of your groups.
-* Home page: 50 random players from the Pickleheads snapshot, reshuffled
-  on every load or with the Shuffle button, each opening its snapshot
-  profile.
+* Home page: a blue gradient hero in the DUPR style carries the title
+  and the search box, and below it 50 random players from the Pickleheads
+  snapshot, reshuffled on every load or with the Shuffle button, each
+  opening its snapshot profile. An Advanced filters panel above the list
+  filters it by group, rating range, rating status and role, with three
+  sort orders, served by `GET /api/browse`; the group choices come from
+  the snapshot itself. The panel is a plain grid of labelled fields with
+  uniform control heights, so the fields line up at any window width.
 * Match history: consumer mode returns teams, games and winners; partner
   mode returns one entry per match with the rating change and the post
   match rating, because that is all the partner match search entry
@@ -238,9 +243,10 @@ scrape also lives outside the app as SQLite, JSON and CSV in
 python3 -m unittest discover -s tests -v
 ```
 
-30 tests cover the normalisation layer, the local index, aggregation
+33 tests cover the normalisation layer, the local index, aggregation
 and ranking (including the single letter ordering, the nickname tier and
-typo tolerance), plus HTTP smoke tests that boot the real app and assert
+typo tolerance), the browse filters behind the Advanced filters panel,
+plus HTTP smoke tests that boot the real app and assert
 it loads at least 100 players, returns 50 random players, and finds
 William through both suggestions and full search. No network and no
 credentials needed.

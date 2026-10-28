@@ -42,6 +42,7 @@ class H(BaseHTTPRequestHandler):
                     "localScrapedOn": LOCAL_SCRAPED_ON,
                     "localFile": str(LOCAL_FILE),
                     "localError": LOCAL_LOAD_ERROR,
+                    "localGroups": local_groups(),
                 })
             if parts[:2] == ["api", "search"] and len(parts) == 2:
                 q = (qs.get("q") or [""])[0].strip()
@@ -71,6 +72,23 @@ class H(BaseHTTPRequestHandler):
                 count = int((qs.get("count") or [50])[0])
                 return self._json(200, {"hits": random_local(count),
                                         "total": len(LOCAL_INDEX),
+                                        "scrapedOn": LOCAL_SCRAPED_ON})
+            if parts[:2] == ["api", "browse"] and len(parts) == 2:
+                def _num(key):
+                    raw = (qs.get(key) or [None])[0]
+                    try:
+                        return float(raw) if raw not in (None, "") else None
+                    except ValueError:
+                        return None
+                hits, total = browse_players(
+                    group=(qs.get("group") or [""])[0] or None,
+                    min_rating=_num("min"), max_rating=_num("max"),
+                    rated=(qs.get("rated") or ["all"])[0],
+                    section=(qs.get("section") or [""])[0] or None,
+                    sort=(qs.get("sort") or ["rating_desc"])[0],
+                    limit=int((qs.get("limit") or [50])[0]),
+                    offset=int((qs.get("offset") or [0])[0]))
+                return self._json(200, {"hits": hits, "total": total,
                                         "scrapedOn": LOCAL_SCRAPED_ON})
             if parts[:3] == ["api", "local", "player"] and len(parts) == 3:
                 name = (qs.get("name") or [""])[0].strip()

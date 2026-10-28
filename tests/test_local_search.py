@@ -79,6 +79,23 @@ class LocalIndexTests(unittest.TestCase):
         names = [h["name"] for h in server.rank_local("bill", index=INDEX)]
         self.assertIn("William C.", names)
 
+    def test_browse_filters_by_group_and_rating(self):
+        hits, total = server.browse_players(group="Group A", index=INDEX, limit=50)
+        self.assertEqual(total, 5)
+        self.assertTrue(all("Group A" in h["groups"] for h in hits))
+        hits, total = server.browse_players(min_rating=4.2, index=INDEX, limit=50)
+        self.assertEqual([h["name"] for h in hits], ["Steve L.", "Steve C."])
+        hits, total = server.browse_players(rated="unrated", index=INDEX, limit=50)
+        self.assertEqual([h["name"] for h in hits], ["No Rating"])
+
+    def test_browse_sorts_and_pages(self):
+        hits, total = server.browse_players(sort="name", index=INDEX, limit=3)
+        self.assertEqual(total, 6)
+        self.assertEqual([h["name"] for h in hits],
+                         ["No Rating", "Steve C.", "Steve L."])
+        hits, _ = server.browse_players(sort="rating_asc", index=INDEX, limit=50)
+        self.assertIsNone(hits[-1]["rating"])
+
     def test_random_players_are_distinct_and_capped(self):
         hits = server.random_local(3, index=INDEX)
         self.assertEqual(len(hits), 3)

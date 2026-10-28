@@ -76,12 +76,24 @@ class RunningApp(unittest.TestCase):
         names = [h["name"] for h in data["local"]]
         self.assertIn("William C.", names)
 
+    def test_browse_endpoint_filters_the_snapshot(self):
+        status, data = self.get_json("/api/browse?min=4.5&limit=50")
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(data["total"], 1)
+        self.assertTrue(all(h["rating"] >= 4.5 for h in data["hits"]))
+        status, data = self.get_json("/api/browse?group=Fremont%20DUPR%20Club&limit=5")
+        self.assertEqual(status, 200)
+        self.assertTrue(all("Fremont DUPR Club" in h["groups"] for h in data["hits"]))
+
     def test_home_page_is_served_with_the_player_grid(self):
         status, body = self.get("/")
         self.assertEqual(status, 200)
         html = body.decode("utf-8")
         self.assertIn("East Bay Dupr Search", html)
         self.assertIn('id="pgrid"', html)
+        self.assertIn('class="hero"', html)
+        self.assertIn('id="fpanel"', html)
+        self.assertIn('id="fgroup"', html)
 
 
 if __name__ == "__main__":

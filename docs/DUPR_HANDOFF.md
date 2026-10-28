@@ -32,6 +32,26 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
+## Update, 2026-10-28 (later): Advanced filters and the front page gradient
+- Built on William's refactor commit 3527f89 (server split into config,
+  dupr, local, normalise and handlers modules; app renamed East Bay Dupr
+  Search; accent colours updated to #0082f3 and #00a3e0). His changes
+  were pulled and kept as the base.
+- The front page now opens with a hero panel carrying the same blue
+  gradient as the profile (linear, #0082f3 to #0056b3 to #003d80), with
+  the title and search box inside it in white.
+- An Advanced filters panel sits above the player grid: Group (choices
+  loaded from /api/mode localGroups), Rating range (min to max), Rating
+  status, Role (leader or member) and Sort, with Apply and Clear and a
+  match count. It is served by GET /api/browse backed by
+  browse_players() in src/local.py. Layout is a strict CSS grid: label
+  over a uniform 44px control, three columns collapsing to two at
+  720px and one at 480px, no absolute positioning, so fields cannot
+  overlap. While filters are active the grid shows the first 50 matches
+  and the Shuffle button hides; Clear returns to the random 50.
+- 33 tests pass, including browse filter and sort unit tests and a
+  smoke test for /api/browse and the new markup.
+
 ## Update, 2026-10-28: loud data loading, lazy matching, smoke tests
 - William reported an empty search ("William" found nobody), an empty
   random list and the no DUPR ids error on his machine. Cause: the

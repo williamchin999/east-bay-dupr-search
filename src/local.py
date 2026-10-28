@@ -170,3 +170,56 @@ def random_local(count=50, index=None):
     count = max(1, min(int(count), len(players))) if players else 0
     return [local_payload(a) for a in _random.sample(players, count)]
 
+
+
+def browse_players(group=None, min_rating=None, max_rating=None, rated="all",
+                   section=None, sort="rating_desc", limit=50, offset=0, index=None):
+    """Filtered, sorted browsing of the snapshot for the Advanced filters.
+
+    A player matches a group or section filter when any of their group
+    entries matches it; rating range and rated filters use the player's
+    best rating across groups. Unrated players sort last in both rating
+    directions. Returns (payloads, total_matching).
+    """
+    index = LOCAL_INDEX if index is None else index
+    out = []
+    for agg in index.values():
+        if group and group not in agg["groups"]:
+            continue
+        if section and not any(e["section"] == section for e in agg["entries"]):
+            continue
+        r = agg["bestRating"]
+        if rated == "rated" and r is None:
+            continue
+        if rated == "unrated" and r is not None:
+            continue
+        if min_rating is not None or max_rating is not None:
+            if r is None:
+                continue
+            if min_rating is not None and r < min_rating:
+                continue
+            if max_rating is not None and r > max_rating:
+                continue
+        out.append(agg)
+    if sort == "name":
+        out.sort(key=lambda a: a["name"].lower())
+    elif sort == "rating_asc":
+        out.sort(key=lambda a: (a["bestRating"] is None,
+                                a["bestRating"] if a["bestRating"] is not None else 0,
+                                a["name"].lower()))
+    else:
+        out.sort(key=lambda a: (a["bestRating"] is None,
+                                -(a["bestRating"] if a["bestRating"] is not None else 0),
+                                a["name"].lower()))
+    total = len(out)
+    page = out[int(offset):int(offset) + int(limit)]
+    return [local_payload(a) for a in page], total
+
+
+def local_groups(index=None):
+    """Sorted group names present in the snapshot."""
+    index = LOCAL_INDEX if index is None else index
+    groups = set()
+    for agg in index.values():
+        groups.update(agg["groups"])
+    return sorted(groups)

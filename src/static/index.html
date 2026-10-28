@@ -86,6 +86,34 @@
   .rhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
   #shuffle{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 16px}
   #shuffle:hover{border-color:var(--acc)}
+  /* Front page hero: the same blue gradient as the DUPR style profile
+     panel, so the home page carries the gradient too. All children stay
+     in normal flow, nothing is positioned over anything else. */
+  .hero{background:linear-gradient(165deg,#0082f3 0%,#0056b3 45%,#003d80 100%);border-radius:20px;padding:24px 24px 20px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,61,128,.25)}
+  .hero header.top{margin-bottom:0}
+  .hero h1{color:#fff}
+  .hero .mode{color:rgba(255,255,255,.82)}
+  .hero form{margin:18px auto 2px}
+  /* Advanced filters: a strict grid. Every field is a label stacked over
+     a full width control of the same height, fields wrap into columns,
+     and no control is absolutely positioned, so nothing can overlap. */
+  .fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  .ftoggle{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer;font:inherit}
+  .ftoggle:hover{border-color:var(--acc)}
+  .ftoggle .cnt{background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
+  .fpanel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field>label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+  .field select,.field input{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14.5px;min-width:0}
+  .range2{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+  .range2 span{color:var(--mute);font-size:13px}
+  .factions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .fapply{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer;font:inherit}
+  .fclear{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer;font:inherit}
+  .fcount{margin-left:auto;color:var(--mute);font-size:13.5px}
+  @media (max-width:720px){.fgrid{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.fgrid{grid-template-columns:1fr}.fcount{margin-left:0;width:100%}.hero{padding:20px 16px 16px;border-radius:16px}}
   .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin-top:12px}
   .pcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;color:var(--ink);cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
   .pcard:hover{border-color:var(--acc)}
@@ -95,15 +123,66 @@
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><h1>East Bay Dupr Search</h1><span class="mode" id="mode"></span></header>
-  <form id="f">
-    <input id="q" placeholder="Search a player name" autocomplete="off">
-    <button aria-label="Search">🔍</button>
-    <div class="suggest" id="suggest" hidden></div>
-  </form>
+  <section class="hero">
+    <header class="top"><h1>East Bay Dupr Search</h1><span class="mode" id="mode"></span></header>
+    <form id="f">
+      <input id="q" placeholder="Search a player name" autocomplete="off">
+      <button aria-label="Search">🔍</button>
+      <div class="suggest" id="suggest" hidden></div>
+    </form>
+  </section>
   <p class="hint">Start typing for instant suggestions from your Pickleheads groups, or press Enter to search.</p>
   <section id="random">
-    <div class="rhead"><h2 class="sech">50 random players from your Pickleheads groups</h2><button id="shuffle" type="button">Shuffle</button></div>
+    <div class="fbar">
+      <button class="ftoggle" id="ftoggle" type="button" aria-expanded="false" aria-controls="fpanel">Advanced filters<span class="cnt" id="fcnt" hidden>0</span></button>
+      <span class="note">Filter the player list by group, rating and role.</span>
+    </div>
+    <div class="fpanel" id="fpanel" hidden>
+      <div class="fgrid">
+        <div class="field">
+          <label for="fgroup">Group</label>
+          <select id="fgroup"><option value="">All groups</option></select>
+        </div>
+        <div class="field">
+          <label id="frangeLbl">Rating range</label>
+          <div class="range2" role="group" aria-labelledby="frangeLbl">
+            <input id="fmin" type="number" step="0.25" min="2" max="8" placeholder="Min" inputmode="decimal" aria-label="Minimum rating">
+            <span>to</span>
+            <input id="fmax" type="number" step="0.25" min="2" max="8" placeholder="Max" inputmode="decimal" aria-label="Maximum rating">
+          </div>
+        </div>
+        <div class="field">
+          <label for="frated">Rating status</label>
+          <select id="frated">
+            <option value="all">All players</option>
+            <option value="rated">Rated only</option>
+            <option value="unrated">No rating shown</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fsection">Role</label>
+          <select id="fsection">
+            <option value="">Everyone</option>
+            <option value="leader">Leaders</option>
+            <option value="member">Members</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fsort">Sort by</label>
+          <select id="fsort">
+            <option value="rating_desc">Rating, high to low</option>
+            <option value="rating_asc">Rating, low to high</option>
+            <option value="name">Name, A to Z</option>
+          </select>
+        </div>
+      </div>
+      <div class="factions">
+        <button class="fapply" id="fapply" type="button">Apply filters</button>
+        <button class="fclear" id="fclear" type="button">Clear</button>
+        <span class="fcount" id="fresult"></span>
+      </div>
+    </div>
+    <div class="rhead"><h2 class="sech" id="gridTitle">50 random players from your Pickleheads groups</h2><button id="shuffle" type="button">Shuffle</button></div>
     <div class="pgrid" id="pgrid"><p class="note">Loading players…</p></div>
   </section>
   <div id="out"></div>
@@ -123,6 +202,8 @@ const fmtDelta = v => {
 fetch("/api/mode").then(r => r.json()).then(m => {
   const label = {partner:"Live data, official partner API", consumer:"Live data, consumer API", local:"Pickleheads snapshot (static data)"}[m.mode] || m.mode;
   $("#mode").textContent = m.localPlayers ? `${label} · ${Number(m.localPlayers).toLocaleString()} players from your Pickleheads groups` : `${label} · WARNING: the Pickleheads snapshot loaded 0 players (${m.localError || "file missing"})`;
+  const gsel = $("#fgroup");
+  (m.localGroups || []).forEach(g => { const o = document.createElement("option"); o.value = g; o.textContent = g; gsel.appendChild(o); });
 }).catch(() => {});
 
 /* ---------------- Google style instant suggestions ---------------- */
@@ -436,27 +517,88 @@ async function go(q) {
     catch (_) { out.innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
   }
 }
-/* ---------------- Random players on the home page ---------------- */
+/* ---------------- Player grid: random 50, or Advanced filters ---------------- */
+function renderGrid(hits) {
+  const grid = $("#pgrid");
+  grid.innerHTML = hits.map(h => `<button type="button" class="pcard" data-local="${esc(h.name)}">
+      <span class="nm">${esc(h.name)}</span>
+      ${h.display ? `<span class="rbadge">${esc(h.display)}</span>` : `<span class="sub">No rating shown</span>`}
+      <span class="sub">${(h.groups || []).map(esc).join(" · ")}</span>
+    </button>`).join("");
+  grid.querySelectorAll(".pcard").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
+}
+
 async function loadRandom() {
   const grid = $("#pgrid");
+  $("#gridTitle").textContent = "50 random players from your Pickleheads groups";
+  $("#shuffle").hidden = false;
+  $("#fresult").textContent = "";
   try {
     const d = await getJson("/api/random?count=50");
     if (!d.hits.length) {
       grid.innerHTML = `<p class="err">No players loaded. The server could not read the Pickleheads snapshot file, so search and this list are empty. Check the line the server printed at startup; it names the file it expected and what went wrong.</p>`;
       return;
     }
-    grid.innerHTML = d.hits.map(h => `<button type="button" class="pcard" data-local="${esc(h.name)}">
-      <span class="nm">${esc(h.name)}</span>
-      ${h.display ? `<span class="rbadge">${esc(h.display)}</span>` : `<span class="sub">No rating shown</span>`}
-      <span class="sub">${(h.groups || []).map(esc).join(" · ")}</span>
-    </button>`).join("");
-    grid.querySelectorAll(".pcard").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
+    renderGrid(d.hits);
   } catch (e) {
     grid.innerHTML = `<p class="err">${esc(e.message || e)}</p>`;
   }
 }
 $("#shuffle").addEventListener("click", loadRandom);
 loadRandom();
+
+function readFilters() {
+  return { group: $("#fgroup").value, min: $("#fmin").value, max: $("#fmax").value,
+           rated: $("#frated").value, section: $("#fsection").value, sort: $("#fsort").value };
+}
+
+async function applyFilters() {
+  const f = readFilters();
+  const n = [f.group, f.min, f.max, f.section].filter(v => v !== "").length
+          + (f.rated !== "all" ? 1 : 0) + (f.sort !== "rating_desc" ? 1 : 0);
+  const badge = $("#fcnt");
+  badge.hidden = n === 0;
+  badge.textContent = n;
+  const params = new URLSearchParams({ limit: "50", sort: f.sort, rated: f.rated });
+  if (f.group) params.set("group", f.group);
+  if (f.min) params.set("min", f.min);
+  if (f.max) params.set("max", f.max);
+  if (f.section) params.set("section", f.section);
+  const grid = $("#pgrid");
+  grid.innerHTML = '<p class="note">Loading players…</p>';
+  try {
+    const d = await getJson(`/api/browse?${params}`);
+    $("#gridTitle").textContent = "Players matching your filters";
+    $("#shuffle").hidden = true;
+    $("#fresult").textContent = d.total
+      ? `Showing ${d.hits.length} of ${Number(d.total).toLocaleString()} matching players`
+      : "No players match those filters";
+    if (!d.hits.length) {
+      grid.innerHTML = '<p class="note">No players match those filters. Loosen the rating range or clear a filter.</p>';
+      return;
+    }
+    renderGrid(d.hits);
+  } catch (e) {
+    grid.innerHTML = `<p class="err">${esc(e.message || e)}</p>`;
+  }
+}
+
+function clearFilters() {
+  $("#fgroup").value = ""; $("#fmin").value = ""; $("#fmax").value = "";
+  $("#frated").value = "all"; $("#fsection").value = ""; $("#fsort").value = "rating_desc";
+  const badge = $("#fcnt");
+  badge.hidden = true;
+  badge.textContent = "0";
+  loadRandom();
+}
+
+$("#ftoggle").addEventListener("click", () => {
+  const panel = $("#fpanel");
+  panel.hidden = !panel.hidden;
+  $("#ftoggle").setAttribute("aria-expanded", String(!panel.hidden));
+});
+$("#fapply").addEventListener("click", applyFilters);
+$("#fclear").addEventListener("click", clearFilters);
 new MutationObserver(() => { $("#random").hidden = $("#out").innerHTML.trim() !== ""; })
   .observe($("#out"), {childList: true, subtree: true, characterData: true});
 
