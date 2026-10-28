@@ -43,6 +43,7 @@ class H(BaseHTTPRequestHandler):
                     "localFile": str(LOCAL_FILE),
                     "localError": LOCAL_LOAD_ERROR,
                     "localGroups": local_groups(),
+                    "build": BUILD,
                 })
             if parts[:2] == ["api", "search"] and len(parts) == 2:
                 q = (qs.get("q") or [""])[0].strip()

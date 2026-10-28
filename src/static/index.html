@@ -339,7 +339,7 @@ const fmtDelta = v => {
 
 fetch("/api/mode").then(r => r.json()).then(m => {
   const label = {partner:"Live data, official partner API", consumer:"Live data, consumer API", local:"Pickleheads snapshot (static data)"}[m.mode] || m.mode;
-  $("#mode").textContent = m.localPlayers ? `${label} · ${Number(m.localPlayers).toLocaleString()} players from your Pickleheads groups` : `${label} · WARNING: the Pickleheads snapshot loaded 0 players (${m.localError || "file missing"})`;
+  $("#mode").textContent = (m.localPlayers ? `${label} · ${Number(m.localPlayers).toLocaleString()} players from your Pickleheads groups` : `${label} · WARNING: the Pickleheads snapshot loaded 0 players (${m.localError || "file missing"})`) + (m.build ? ` · build ${m.build}` : "");
   const gsel = $("#fgroup");
   (m.localGroups || []).forEach(g => { const o = document.createElement("option"); o.value = g; o.textContent = g; gsel.appendChild(o); });
 }).catch(() => {});

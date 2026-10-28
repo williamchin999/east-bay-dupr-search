@@ -9,6 +9,23 @@ PORT = int(os.environ.get("PORT", "8000"))
 HOST = os.environ.get("HOST", "127.0.0.1")
 STATIC = Path(__file__).parent / "static"
 
+# Short git hash of the checkout, shown in the page header via /api/mode
+# so a stale server or a cached page is obvious at a glance: if the
+# build on screen is not the latest commit, the running copy is old.
+def _build_stamp():
+    try:
+        import subprocess
+        out = subprocess.run(
+            ["git", "-C", str(Path(__file__).resolve().parent.parent),
+             "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, timeout=5)
+        return out.stdout.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+BUILD = _build_stamp()
+
 # --------------------------------------------------------------------------
 # Mode selection
 # --------------------------------------------------------------------------
