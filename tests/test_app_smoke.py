@@ -102,6 +102,7 @@ class RunningApp(unittest.TestCase):
         html = body.decode("utf-8")
         self.assertIn("East Bay Dupr Search", html)
         self.assertIn('id="pgrid"', html)
+        self.assertNotIn("Pickleheads", html)
         self.assertIn('class="topbar"', html)
         self.assertIn('id="filters"', html)
         self.assertIn('id="fgroup"', html)

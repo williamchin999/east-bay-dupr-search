@@ -32,7 +32,23 @@ Local copy: `~/workspace/your_files/rally_rating_lookup/`
   labelled as Pickleheads snapshot data, never split into doubles and
   singles and never presented as live DUPR API data.
 
-## Update, 2026-10-28 (latest): sidebar removed, grid and slider restored after a bad edit
+## Update, 2026-10-28 (latest): compact search boxes, no Pickleheads wording, white profile
+- Search results render as compact quarter width boxes, four across
+  (minmax(0,1fr) tracks so the long group line cannot force the
+  columns wide; it truncates with an ellipsis). The home and filtered
+  lists keep the full width rows, and the group count line is gone
+  from the cards.
+- Every Pickleheads reference is out of the app UI: the hint, titles,
+  mode text, footer, profile and error strings now say your groups or
+  the local snapshot. A smoke assertion keeps the word out.
+- The snapshot profile is a white card in the same style as the rest
+  of the UI, capped at 500px. The search button uses an inline SVG
+  magnifier in the UI colours instead of the emoji.
+- Verified in headless Chromium: a search result card measures under
+  a third of the grid width and the profile opens as the white card.
+  36 tests pass.
+
+## Update, 2026-10-28: sidebar removed, grid and slider restored after a bad edit
 - The 4b07528 search edit replaced too wide a span of the page script
   and silently deleted the card builders, the random loader, the
   filter logic, the slider logic and the results observer; profiles

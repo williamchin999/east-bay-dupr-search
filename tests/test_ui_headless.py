@@ -73,10 +73,13 @@ class UiHeadlessTests(unittest.TestCase):
             self.assertIn("Search results", page.locator("#gridTitle").inner_text())
             self.assertGreaterEqual(page.locator("#pgrid .pcard").count(), 80)
             self.assertTrue(page.locator("#browseBody").is_visible())
+            grid_box = page.locator("#pgrid").bounding_box()
+            card_box = page.locator("#pgrid .pcard").first.bounding_box()
+            self.assertLessEqual(card_box["width"], grid_box["width"] * 0.3)
 
             page.locator("#pgrid .pcard").first.click()
             page.wait_for_timeout(700)
-            self.assertTrue(page.locator("#out .profile").is_visible())
+            self.assertTrue(page.locator("#out .prof").is_visible())
             browser.close()
         self.assertEqual(errors, [])
 

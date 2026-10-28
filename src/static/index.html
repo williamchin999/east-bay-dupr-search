@@ -258,6 +258,22 @@
   .rsthumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(3,35,79,.45);cursor:grab;touch-action:none;z-index:2}
   .rsthumb:active{cursor:grabbing}
   .rsthumb:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+  /* Search results render as compact quarter width boxes, four
+     across; the home and filtered lists keep the full width rows.
+     The profile card caps at the thinner width, centred. */
+  .pgrid.compact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .pgrid.compact .pcard{flex-direction:column;align-items:flex-start;gap:7px;padding:11px 12px}
+  .pgrid.compact .pava{width:36px;height:36px;font-size:13px}
+  .pgrid.compact .pmain{gap:2px;width:100%;min-width:0}
+  .pgrid.compact .nm{white-space:normal;overflow:visible;text-overflow:clip;font-size:13.5px;line-height:1.3}
+  .pgrid.compact .prating{display:block;margin:2px 0 0;color:#0a55b4;font-weight:700;font-size:13px}
+  .pgrid.compact .sub{font-size:11.5px}
+  .pgrid.compact .pchev{display:none}
+  .pgrid.compact>p{grid-column:1/-1}
+  @media (max-width:560px){.pgrid.compact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .prof{max-width:500px;margin-left:auto;margin-right:auto}
+  .searchwrap form>button svg{display:block;margin:auto}
 </style>
 </head>
 <body>
@@ -272,16 +288,16 @@
       <div class="searchwrap">
         <form id="f">
           <input id="q" placeholder="Search" autocomplete="off" aria-label="Search a player name">
-          <button aria-label="Search">🔍</button>
+          <button aria-label="Search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button>
           <div class="suggest" id="suggest" hidden></div>
         </form>
         <button class="ftoggle" id="ftoggle" type="button" aria-expanded="true" aria-controls="filters" title="Toggle filters"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg></button>
         <button class="shufflebtn" id="shuffle" type="button">Shuffle</button>
       </div>
-      <p class="hint">Start typing for instant suggestions from your Pickleheads groups, or press Enter to search.</p>
+      <p class="hint">Start typing for instant suggestions from your groups, or press Enter to search.</p>
       <div id="out"></div>
       <div id="browseBody">
-        <div class="rhead"><h3 id="gridTitle">50 random players from your Pickleheads groups</h3><span class="fcount" id="fresult"></span></div>
+        <div class="rhead"><h3 id="gridTitle">50 random players from your groups</h3><span class="fcount" id="fresult"></span></div>
         <div class="pgrid" id="pgrid"><p class="note onblue">Loading players…</p></div>
       </div>
     </main>
@@ -324,7 +340,7 @@
       </div>
     </aside>
   </div>
-  <p class="note">Independent tool. Not affiliated with or endorsed by DUPR. Player data shown here comes from your Pickleheads groups and, when live credentials are set, the DUPR API.</p>
+  <p class="note">Independent tool. Not affiliated with or endorsed by DUPR. Player data shown here comes from your saved groups and, when live credentials are set, the DUPR API.</p>
 </div>
 <script>
 const $ = s => document.querySelector(s);
@@ -338,8 +354,8 @@ const fmtDelta = v => {
 };
 
 fetch("/api/mode").then(r => r.json()).then(m => {
-  const label = {partner:"Live data, official partner API", consumer:"Live data, consumer API", local:"Pickleheads snapshot (static data)"}[m.mode] || m.mode;
-  $("#mode").textContent = (m.localPlayers ? `${label} · ${Number(m.localPlayers).toLocaleString()} players from your Pickleheads groups` : `${label} · WARNING: the Pickleheads snapshot loaded 0 players (${m.localError || "file missing"})`) + (m.build ? ` · build ${m.build}` : "");
+  const label = {partner:"Live data, official partner API", consumer:"Live data, consumer API", local:"Local snapshot (static data)"}[m.mode] || m.mode;
+  $("#mode").textContent = (m.localPlayers ? `${label} · ${Number(m.localPlayers).toLocaleString()} players from your groups` : `${label} · WARNING: the local snapshot loaded 0 players (${m.localError || "file missing"})`) + (m.build ? ` · build ${m.build}` : "");
   const gsel = $("#fgroup");
   (m.localGroups || []).forEach(g => { const o = document.createElement("option"); o.value = g; o.textContent = g; gsel.appendChild(o); });
 }).catch(() => {});
@@ -412,30 +428,28 @@ $("#q").addEventListener("keydown", e => {
 });
 $("#q").addEventListener("blur", () => setTimeout(hideSuggest, 150));
 
-/* ---------------- local Pickleheads player ---------------- */
+/* ---------------- local snapshot player ---------------- */
 async function showLocalPlayer(name) {
   const out = $("#out");
   out.innerHTML = '<div class="card note">Loading…</div>';
   try {
     const p = await getJson(`/api/local/player?name=${encodeURIComponent(name)}`);
     out.innerHTML = `
-      <div class="profile">
-        <div class="phead">
-          <button class="pback" id="pback" aria-label="Back to search">‹</button>
-          <span class="ptitle">Player Profile</span>
+      <div class="card prof">
+        <div class="profhead">
+          <button class="pback2" id="pback" aria-label="Back to search">‹</button>
+          <span class="profsub">Player Profile</span>
         </div>
-        <div class="pwho">
-          <div class="avatar init">${esc(initials(p.name))}</div>
+        <div class="profwho">
+          <span class="pava">${esc(initials(p.name))}</span>
           <div>
-            <h2 class="pname">${esc(p.name)}</h2>
-            <div class="psub">Pickleheads groups</div>
+            <h2 class="profname">${esc(p.name)}</h2>
+            <div class="profsub">Snapshot profile</div>
           </div>
         </div>
-        <div class="fmtrow" style="grid-template-columns:1fr">
-          <div class="fmt sel"><span class="fbig">${esc(p.display || "NR")}</span></div>
-        </div>
-        <div style="margin-top:16px">${(p.groups || []).map(g => `<span class="groupchip">${esc(g)}</span>`).join("")}</div>
-        <p class="pnote" style="margin-top:12px">Rating as displayed on Pickleheads on ${esc(p.scrapedOn || "")}. Pickleheads shows one rating per member, so it is not split into doubles and singles, and it comes from the static snapshot in this app rather than the live DUPR API.</p>
+        <div class="profbig">${esc(p.display || "NR")} <small>rating</small></div>
+        <div>${(p.groups || []).map(g => `<span class="gchip">${esc(g)}</span>`).join("")}</div>
+        <p class="profnote">Rating from the local snapshot, saved on ${esc(p.scrapedOn || "")}. The snapshot carries one rating per member, so it is not split into doubles and singles, and it is static data rather than the live DUPR API.</p>
       </div>`;
     $("#pback").addEventListener("click", () => { $("#out").innerHTML = ""; $("#q").focus(); });
   } catch (e) {
@@ -620,6 +634,7 @@ function renderSearchResults(res, q) {
   $("#fresult").textContent = `${total} player${total === 1 ? "" : "s"} found`;
   $("#shuffle").hidden = false;
   const grid = $("#pgrid");
+  grid.classList.add("compact");
   grid.innerHTML = local.map(playerCard).join("") + live.map(liveCard).join("") +
     (live.length ? `<p class="note onblue">* provisional (DUPR results)</p>` : "");
   grid.querySelectorAll(".pcard[data-local]").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
@@ -640,6 +655,7 @@ async function go(q) {
     if (local.length || live.length) return renderSearchResults(res, q);
     if (!q.includes(" ")) return showPlayer(q);
     $("#gridTitle").textContent = "Search Players";
+    $("#pgrid").classList.remove("compact");
     $("#pgrid").innerHTML = `<p class="note onblue">No players matched "${esc(q)}". Try a different spelling, or a nickname like Bill for William.</p>`;
   } catch (e) {
     try { return await showPlayer(q); }
@@ -650,13 +666,11 @@ async function go(q) {
 
 /* ---------------- Player grid: cards, random 50, filters ---------------- */
 function playerCard(h) {
-  const gcount = (h.groups || []).length;
   return `<button type="button" class="pcard" data-local="${esc(h.name)}">
       <span class="pava">${esc(initials(h.name))}</span>
       <span class="pmain">
         <span class="nm">${esc(h.name)}<span class="prating">${esc(h.display || "No rating shown")}</span></span>
         <span class="sub">${(h.groups || []).map(esc).join(" · ")}</span>
-        <span class="sub">${gcount} group${gcount === 1 ? "" : "s"} on Pickleheads</span>
       </span>
       <span class="pchev">›</span>
     </button>`;
@@ -678,19 +692,20 @@ function liveCard(h) {
 
 function renderGrid(hits) {
   const grid = $("#pgrid");
+  grid.classList.remove("compact");
   grid.innerHTML = hits.map(playerCard).join("");
   grid.querySelectorAll(".pcard").forEach(b => b.addEventListener("click", () => showLocalPlayer(b.dataset.local)));
 }
 
 async function loadRandom() {
   const grid = $("#pgrid");
-  $("#gridTitle").textContent = "50 random players from your Pickleheads groups";
+  $("#gridTitle").textContent = "50 random players from your groups";
   $("#shuffle").hidden = false;
   $("#fresult").textContent = "";
   try {
     const d = await getJson("/api/random?count=50");
     if (!d.hits.length) {
-      grid.innerHTML = `<p class="err">No players loaded. The server could not read the Pickleheads snapshot file, so search and this list are empty. Check the line the server printed at startup; it names the file it expected and what went wrong.</p>`;
+      grid.innerHTML = `<p class="err">No players loaded. The server could not read the snapshot file, so search and this list are empty. Check the line the server printed at startup; it names the file it expected and what went wrong.</p>`;
       return;
     }
     renderGrid(d.hits);
