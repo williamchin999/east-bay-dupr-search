@@ -1,4 +1,4 @@
-# Rally Rating Lookup
+# Dupr Rating Lookup
 
 An independent web app to look a pickleball player up by name or DUPR id and
 see their doubles and singles ratings, whether each rating is provisional,
